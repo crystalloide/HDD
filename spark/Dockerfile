@@ -68,10 +68,14 @@ RUN mvn -B -ntp -f /build/pom.xml \
  && mvn -B -ntp -f /build/pom.xml \
         org.apache.maven.plugins:maven-dependency-plugin:3.6.1:copy \
         -Dartifact=org.fusesource.jansi:jansi:2.4.0 -DoutputDirectory=/build/jdbc \
- && ls -l /build/sh /build/jdbc \
+ && mvn -B -ntp -f /build/pom.xml \
+        org.apache.maven.plugins:maven-dependency-plugin:3.6.1:copy \
+        -Dartifact=org.postgresql:postgresql:42.7.7 -DoutputDirectory=/build/pgjdbc \
+ && ls -l /build/sh /build/jdbc /build/pgjdbc \
  && test -f /build/sh/zeppelin-shell-0.12.1.jar \
  && test -f /build/jdbc/hive-jdbc-4.1.0-standalone.jar \
- && test -f /build/jdbc/jansi-2.4.0.jar
+ && test -f /build/jdbc/jansi-2.4.0.jar \
+ && test -f /build/pgjdbc/postgresql-42.7.7.jar
 
 # -----------------------------------------------------------------------------
 # JDK 17 complet pour l'interpréteur %java de Zeppelin : il compile le code des
@@ -204,6 +208,10 @@ RUN set -eux; \
 # Interpréteur %sh (zeppelin-shell 0.12.1 + dépendances), pilote JDBC Hive 4.1.0 et jansi
 COPY --from=zeppelin-maven-deps /build/sh/ /opt/zeppelin/interpreter/sh/
 COPY --from=zeppelin-maven-deps /build/jdbc/hive-jdbc-4.1.0-standalone.jar /build/jdbc/jansi-2.4.0.jar /opt/zeppelin/interpreter/jdbc/
+# Pilote PostgreSQL seul, pour spark-submit --jars (TP11 optionnel). L'interpréteur
+# JDBC de Zeppelin l'embarque aussi, mais fondu dans zeppelin-jdbc-0.12.1.jar avec ses
+# autres dépendances : inutilisable tel quel par Spark. Même version (42.7.7).
+COPY --from=zeppelin-maven-deps /build/pgjdbc/postgresql-42.7.7.jar /opt/jdbc/
 # interpreter-setting.json est extrait du jar zeppelin-shell, en ne gardant que
 # %sh (voir zeppelin/build/keep_sh_interpreter.py pour le pourquoi).
 COPY zeppelin/build/keep_sh_interpreter.py /tmp/keep_sh_interpreter.py

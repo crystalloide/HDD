@@ -8,7 +8,8 @@ Z = "/data/tp11"
 PROG = W + "/extraction_jdbc.py"
 URL = "jdbc:postgresql://crm-db:5432/crm"
 HDFS = "hdfs://namenode:8020"
-PG = "PG_JAR=$(ls /opt/zeppelin/interpreter/jdbc/postgresql-*.jar 2>/dev/null | head -1)"
+# pilote PostgreSQL : dans l'image (/opt/jdbc), sinon extrait par le paragraphe 0.1
+PG = f"PG_JAR=$(ls /opt/jdbc/postgresql-*.jar {W}/postgresql-pilote.jar 2>/dev/null | head -1)"
 SUBMIT = ("spark-submit --master spark://spark-master:7077 --conf spark.cores.max=2 "
           "--conf spark.executor.memory=1g --jars \"$PG_JAR\"")
 
@@ -55,10 +56,22 @@ docker compose --profile jdbc up -d crm-db
 """, title="Présentation du TP"),
 
 code("sh", f"""
-{PG}
-echo "pilote JDBC PostgreSQL : ${{PG_JAR:-ABSENT}}"
-if (exec 3<>/dev/tcp/crm-db/5432) 2>/dev/null; then echo "crm-db:5432 joignable"; else echo "crm-db injoignable : docker compose --profile jdbc up -d crm-db"; fi
 mkdir -p {W}
+{PG}
+if [ -z "$PG_JAR" ]; then
+  # image construite sans /opt/jdbc : on reprend le pilote dans l'interpréteur JDBC de
+  # Zeppelin, qui l'embarque fondu dans zeppelin-jdbc-*.jar (classes org/postgresql/**)
+  ZJ=$(ls /opt/zeppelin/interpreter/jdbc/zeppelin-jdbc-*.jar 2>/dev/null | head -1)
+  rm -rf {W}/pg && mkdir -p {W}/pg/META-INF/services \
+    && ( cd {W}/pg && /opt/jdk17/bin/jar xf "$ZJ" org/postgresql ) \
+    && echo org.postgresql.Driver > {W}/pg/META-INF/services/java.sql.Driver \
+    && /opt/jdk17/bin/jar cf {W}/postgresql-pilote.jar -C {W}/pg . \
+    && echo "pilote extrait de $ZJ"
+  {PG}
+fi
+echo "pilote JDBC PostgreSQL : ${{PG_JAR:-ABSENT}}"
+[ -n "$PG_JAR" ] && /opt/jdk17/bin/jar tf "$PG_JAR" | grep -q '^org/postgresql/Driver.class$' && echo "  classe org.postgresql.Driver : présente"
+if (exec 3<>/dev/tcp/crm-db/5432) 2>/dev/null; then echo "crm-db:5432 joignable"; else echo "crm-db injoignable : docker compose --profile jdbc up -d crm-db"; fi
 hdfs dfs -rm -r -f -skipTrash {Z} > /dev/null 2>&1; hdfs dfs -mkdir -p {Z}
 """, title="0.1 Vérifier la source et le pilote"),
 
