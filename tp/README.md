@@ -9,6 +9,12 @@ Montées en **lecture seule** dans le conteneur Zeppelin sous `/opt/tp`. Les not
 | `tp3-hbase/` | `ChargeCatalogue` (Put par lots), `AppliqueModifications` (versions datées), `HistoriquePrix`, `MajConditionnelle` (`checkAndMutate`), `CreerCatalogue` ; `creer_catalogue.hbase`, `export_catalogue.py` (happybase), `catalogue_export.hql` | TP3 |
 | `tp4-pig-hive/` | `referentiel_clients.pig`, UDF `NormaliseVille`, `ReferentielPigServer` (Pig embarqué), `ReferentielJdbc` (client JDBC Hive/Impala) ; `referentiel.hql` | TP4 |
 | `tp5-spark/` | `referentiel_spark.py` (même chaîne en batch, `spark-submit`) | TP5 |
+| `tp6-hdfs-api/` *(optionnel)* | `DepotHdfs` (dépôt, fichier concaténé en blocs de 1 Mio, manifeste), `InspecteurHdfs` (parcours récursif, blocs, `globStatus`), `DroitsHdfs` (droits, ACL, `doAs` pour trois comptes) | TP6 |
+| `tp7-mapreduce-avance/` *(optionnel)* | `PanierMoyen` + `SommeNombreWritable` (combiner juste / faux), `JointureClientsCommandes` (`MultipleInputs`), `TopClientsParVille` + `VilleMontantWritable` (tri secondaire), `generer_commandes.py` | TP7 |
+| `tp8-chainage/` *(optionnel)* | `ChaineReferentiel` (`JobControl`, réutilise les classes du TP1), `executer_etape.sh` (étape idempotente), `dags/referentiel_clients.py` (DAG Airflow 3), `verifier_dag.py` | TP8 |
+| `tp9-formats-acid-iceberg/` *(optionnel)* | `formats.hql`, `acid.hql`, `iceberg.hql` ; `SqlHive`, `MesureFormats`, `VoyageIceberg` (JDBC HiveServer2) | TP9 |
+| `tp10-hbase-bulkload/` *(optionnel)* | `creer_table.hbase` (table prédécoupée), `generer_produits.sh`, `importtsv.sh` (HFiles + `completebulkload`), `hive_hbase.hql` | TP10 |
+| `tp11-spark-jdbc/` *(optionnel)* | `initdb/01_crm.sql` (base source PostgreSQL), `extraction_jdbc.py` (lecture partitionnée, modes `complet` et `incremental`) | TP11 |
 | `commun/` | `preparer_referentiel.sh` : zone `/data/referentiel/clients`, propriétaires, droits et ACL (idempotent) | TP5 (et corrigé TP4) |
 
 ## Construire avec Maven (IDE, poste du formateur)
@@ -22,13 +28,18 @@ cd ~/HDD
 (cd tp/tp1-mapreduce && mvn -q package)     # target/clients.jar
 (cd tp/tp3-hbase     && mvn -q package)     # target/catalogue.jar
 (cd tp/tp4-pig-hive  && mvn -q package)     # target/referentiel-pig.jar
+# hand-labs optionnels
+(cd tp/tp6-hdfs-api             && mvn -q package)   # target/tp6.jar
+(cd tp/tp7-mapreduce-avance     && mvn -q package)   # target/tp7.jar
+(cd tp/tp8-chainage             && mvn -q package)   # target/chaine.jar (compile aussi les classes du TP1)
+(cd tp/tp9-formats-acid-iceberg && mvn -q package)   # target/tp9.jar (client JDBC Hive en provided)
 ```
 
 Sans JDK 17 ni Maven sur l'hôte : même construction dans l'image `maven:3.9-eclipse-temurin-17`, déjà téléchargée par le build de la pile. Les jars appartiennent à l'utilisateur courant et le cache Maven reste dans `~/.m2` :
 
 ```bash
 cd ~/HDD && mkdir -p ~/.m2
-for d in tp1-mapreduce tp3-hbase tp4-pig-hive; do
+for d in tp1-mapreduce tp3-hbase tp4-pig-hive tp6-hdfs-api tp7-mapreduce-avance tp8-chainage tp9-formats-acid-iceberg; do
   docker run --rm --user "$(id -u):$(id -g)" \
     -v "$HOME/.m2":/var/maven/.m2 -e MAVEN_CONFIG=/var/maven/.m2 \
     -v "$PWD/tp/$d":/src -w /src \

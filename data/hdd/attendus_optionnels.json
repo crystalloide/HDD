@@ -1,0 +1,429 @@
+{
+  "_commentaire": "Valeurs de référence des hand-labs OPTIONNELS (TP6 à TP11). attendus.json (TP1 à TP5) est régénéré par scripts/generer_donnees_hdd.py ; ce fichier-ci ne l'est pas.",
+  "tp6": {
+    "fichiers_bruts": 3,
+    "octets_bruts": 2411317,
+    "blocs_fichier_concatene_1Mo": 3
+  },
+  "tp7": {
+    "commandes": {
+      "nb_commandes": 60000,
+      "mois": 11,
+      "panier_moyen_par_mois": {
+        "2026-01": {
+          "panier_moyen": 104.02,
+          "nb_commandes": 5563
+        },
+        "2026-02": {
+          "panier_moyen": 100.77,
+          "nb_commandes": 5073
+        },
+        "2026-03": {
+          "panier_moyen": 103.1,
+          "nb_commandes": 5524
+        },
+        "2026-04": {
+          "panier_moyen": 101.73,
+          "nb_commandes": 5339
+        },
+        "2026-05": {
+          "panier_moyen": 102.45,
+          "nb_commandes": 5706
+        },
+        "2026-06": {
+          "panier_moyen": 102.61,
+          "nb_commandes": 5577
+        },
+        "2026-07": {
+          "panier_moyen": 100.43,
+          "nb_commandes": 5647
+        },
+        "2026-08": {
+          "panier_moyen": 102.79,
+          "nb_commandes": 5554
+        },
+        "2026-09": {
+          "panier_moyen": 101.94,
+          "nb_commandes": 5525
+        },
+        "2026-10": {
+          "panier_moyen": 102.77,
+          "nb_commandes": 5564
+        },
+        "2026-11": {
+          "panier_moyen": 102.06,
+          "nb_commandes": 4928
+        }
+      }
+    },
+    "jointure": {
+      "clients_joints": 22092,
+      "clients_sans_commande": 2162,
+      "commandes_orphelines": 1417,
+      "montant_total": 5986271.05
+    },
+    "top3_par_ville": {
+      "AIX-EN-PROVENCE": [
+        {
+          "id": "C001118",
+          "montant_total": 1208.17
+        },
+        {
+          "id": "C028587",
+          "montant_total": 1118.83
+        },
+        {
+          "id": "C002613",
+          "montant_total": 1048.89
+        }
+      ],
+      "ANGERS": [
+        {
+          "id": "C028707",
+          "montant_total": 1491.4
+        },
+        {
+          "id": "C024521",
+          "montant_total": 1307.29
+        },
+        {
+          "id": "C000566",
+          "montant_total": 1139.29
+        }
+      ],
+      "BESANCON": [
+        {
+          "id": "C018711",
+          "montant_total": 1413.53
+        },
+        {
+          "id": "C021327",
+          "montant_total": 1190.42
+        },
+        {
+          "id": "C015204",
+          "montant_total": 1044.87
+        }
+      ],
+      "BORDEAUX": [
+        {
+          "id": "C018722",
+          "montant_total": 1542.63
+        },
+        {
+          "id": "C007234",
+          "montant_total": 1259.17
+        },
+        {
+          "id": "C024836",
+          "montant_total": 1198.27
+        }
+      ],
+      "CLERMONT-FERRAND": [
+        {
+          "id": "C013516",
+          "montant_total": 1522.95
+        },
+        {
+          "id": "C011956",
+          "montant_total": 1362.78
+        },
+        {
+          "id": "C001004",
+          "montant_total": 1293.33
+        }
+      ],
+      "DIJON": [
+        {
+          "id": "C016201",
+          "montant_total": 1366.3
+        },
+        {
+          "id": "C015417",
+          "montant_total": 1277.66
+        },
+        {
+          "id": "C002458",
+          "montant_total": 1214.7
+        }
+      ],
+      "EVRY-COURCOURONNES": [
+        {
+          "id": "C019791",
+          "montant_total": 1676.99
+        },
+        {
+          "id": "C006966",
+          "montant_total": 1569.21
+        },
+        {
+          "id": "C013932",
+          "montant_total": 1319.21
+        }
+      ],
+      "GRENOBLE": [
+        {
+          "id": "C010535",
+          "montant_total": 1464.66
+        },
+        {
+          "id": "C004885",
+          "montant_total": 1321.78
+        },
+        {
+          "id": "C001859",
+          "montant_total": 1219.15
+        }
+      ],
+      "LE HAVRE": [
+        {
+          "id": "C010580",
+          "montant_total": 1552.47
+        },
+        {
+          "id": "C006220",
+          "montant_total": 1504.56
+        },
+        {
+          "id": "C029599",
+          "montant_total": 1288.95
+        }
+      ],
+      "LILLE": [
+        {
+          "id": "C012476",
+          "montant_total": 1554.72
+        },
+        {
+          "id": "C004821",
+          "montant_total": 1439.32
+        },
+        {
+          "id": "C023244",
+          "montant_total": 1436.99
+        }
+      ],
+      "LYON": [
+        {
+          "id": "C025617",
+          "montant_total": 1424.21
+        },
+        {
+          "id": "C017922",
+          "montant_total": 1422.55
+        },
+        {
+          "id": "C024165",
+          "montant_total": 1300.4
+        }
+      ],
+      "MARSEILLE": [
+        {
+          "id": "C011828",
+          "montant_total": 1568.0
+        },
+        {
+          "id": "C024719",
+          "montant_total": 1446.54
+        },
+        {
+          "id": "C009789",
+          "montant_total": 1414.24
+        }
+      ],
+      "MONTPELLIER": [
+        {
+          "id": "C001361",
+          "montant_total": 1259.12
+        },
+        {
+          "id": "C021078",
+          "montant_total": 1235.06
+        },
+        {
+          "id": "C016669",
+          "montant_total": 1063.19
+        }
+      ],
+      "NANTES": [
+        {
+          "id": "C005279",
+          "montant_total": 1344.07
+        },
+        {
+          "id": "C017673",
+          "montant_total": 1313.46
+        },
+        {
+          "id": "C000961",
+          "montant_total": 1229.65
+        }
+      ],
+      "NICE": [
+        {
+          "id": "C025018",
+          "montant_total": 1865.74
+        },
+        {
+          "id": "C018503",
+          "montant_total": 1782.6
+        },
+        {
+          "id": "C021739",
+          "montant_total": 1433.87
+        }
+      ],
+      "NIMES": [
+        {
+          "id": "C006081",
+          "montant_total": 1206.66
+        },
+        {
+          "id": "C023544",
+          "montant_total": 1002.06
+        },
+        {
+          "id": "C015563",
+          "montant_total": 977.24
+        }
+      ],
+      "ORLEANS": [
+        {
+          "id": "C004640",
+          "montant_total": 1491.95
+        },
+        {
+          "id": "C016305",
+          "montant_total": 1386.5
+        },
+        {
+          "id": "C018624",
+          "montant_total": 1105.8
+        }
+      ],
+      "PARIS": [
+        {
+          "id": "C027271",
+          "montant_total": 1757.4
+        },
+        {
+          "id": "C013981",
+          "montant_total": 1703.96
+        },
+        {
+          "id": "C017805",
+          "montant_total": 1508.41
+        }
+      ],
+      "REIMS": [
+        {
+          "id": "C015863",
+          "montant_total": 1403.93
+        },
+        {
+          "id": "C003866",
+          "montant_total": 1274.97
+        },
+        {
+          "id": "C000625",
+          "montant_total": 1135.98
+        }
+      ],
+      "RENNES": [
+        {
+          "id": "C021488",
+          "montant_total": 1541.22
+        },
+        {
+          "id": "C004020",
+          "montant_total": 1533.35
+        },
+        {
+          "id": "C024107",
+          "montant_total": 1205.76
+        }
+      ],
+      "SAINT-ETIENNE": [
+        {
+          "id": "C019663",
+          "montant_total": 1258.42
+        },
+        {
+          "id": "C020308",
+          "montant_total": 1223.86
+        },
+        {
+          "id": "C010972",
+          "montant_total": 1212.81
+        }
+      ],
+      "STRASBOURG": [
+        {
+          "id": "C009717",
+          "montant_total": 1295.2
+        },
+        {
+          "id": "C022285",
+          "montant_total": 1293.55
+        },
+        {
+          "id": "C011693",
+          "montant_total": 1189.95
+        }
+      ],
+      "TOULON": [
+        {
+          "id": "C009028",
+          "montant_total": 1659.56
+        },
+        {
+          "id": "C009564",
+          "montant_total": 1444.07
+        },
+        {
+          "id": "C004452",
+          "montant_total": 1292.83
+        }
+      ],
+      "TOULOUSE": [
+        {
+          "id": "C018970",
+          "montant_total": 1511.09
+        },
+        {
+          "id": "C006234",
+          "montant_total": 1416.61
+        },
+        {
+          "id": "C013998",
+          "montant_total": 1414.66
+        }
+      ]
+    }
+  },
+  "tp9": {
+    "lignes_valides_hive": 36142,
+    "clients_uniques_hive": 24296,
+    "lignes_jeu_de_mesure": 722840,
+    "clients_acid_apres_modifications": 24295,
+    "remarque": "clients_propres applique des règles plus simples que la collecte du TP1 (pas de contrôle du nombre de champs ni de la date) : 36 142 lignes au lieu de 36 025"
+  },
+  "tp10": {
+    "produits": 100000,
+    "regions": 4,
+    "produits_par_categorie": {
+      "affichage": 16667,
+      "audio": 16666,
+      "impression": 15833,
+      "reseau": 16666,
+      "saisie": 17501,
+      "stockage": 16667
+    }
+  },
+  "tp11": {
+    "clients_premier_chargement": 200000,
+    "clients_incrementaux": 1500,
+    "total": 201500,
+    "partitions_jdbc": 4
+  }
+}

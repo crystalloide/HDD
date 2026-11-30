@@ -10,13 +10,24 @@ Environnement Docker Compose prêt à l'emploi pour réaliser les **travaux prat
 | **TP4** | Pig, Hive (Java) : administrer un référentiel client partagé sur Hadoop · Utilisation de la console de visualisation | HDFS (droits, ACL, quotas, instantanés, fsck), Pig + UDF Java, PigServer, Hive, Impala, JDBC Java, Hue, Zeppelin | `TP4 - Referentiel client partage - Pig Hive Java et console` |
 | **TP5** | Spark : administrer un référentiel client partagé sur Hadoop · Utilisation de la console de visualisation | Spark (DataFrames), Spark SQL, Parquet, metastore Hive, Impala, Spark UI / History, Hue, Zeppelin | `TP5 - Referentiel client partage - Spark Spark SQL et console` |
 
+**Hand-labs optionnels** (approfondissement, hors horogramme de base : à placer selon l'avance du groupe ou à proposer en autonomie) :
+
+| TP | Thème (chapitre du support v2.2) | Outils | Durée indicative | Notebook |
+|---|---|---|---|---|
+| **TP6** | API Java de HDFS : dépôt, blocs, droits et ACL (ch. 2) | `FileSystem`, `getFileBlockLocations`, `globStatus`, ACL, `UserGroupInformation.doAs` | 45 min | `TP6 - Optionnel - API HDFS Java` |
+| **TP7** | Algorithmes MapReduce avancés (ch. 3) | `Writable` personnalisé, combiner juste / faux, jointure côté reduce (`MultipleInputs`), tri secondaire | 1 h 15 | `TP7 - Optionnel - Algorithmes MapReduce avances` |
+| **TP8** | Chaînage de jobs et ordonnancement (ch. 3) | `JobControl` / `ControlledJob`, idempotence par `_SUCCESS`, DAG Airflow 3 | 45 min | `TP8 - Optionnel - Chainage de jobs et DAG Airflow` |
+| **TP9** | Formats, compression, ACID et Iceberg (ch. 1 et 6) | TEXTFILE / gzip / ORC ZSTD / Parquet Snappy, `UPDATE` / `DELETE` / `MERGE`, compaction, Iceberg et voyage dans le temps | 1 h 15 | `TP9 - Optionnel - Formats compression ACID et Iceberg` |
+| **TP10** | HBase : chargement massif et accès SQL (ch. 4) | table prédécoupée, `ImportTsv` en HFiles, `completebulkload`, `HBaseStorageHandler` | 45 min | `TP10 - Optionnel - HBase chargement massif et SQL` |
+| **TP11** | Alimenter HDFS depuis une base relationnelle (ch. 2) | Spark JDBC partitionné, chargement incrémental par filigrane, PostgreSQL (profil `jdbc`) | 30 min | `TP11 - Optionnel - Alimenter HDFS depuis une base avec Spark JDBC` |
+
 Les notebooks sont tous dans Zeppelin (http://localhost:8082), dossier **HDD** :
 
 ```
 HDD/
 ├── 0 - Demarrage     00 - Prise en main et démonstration Hadoop (chapitre 1), Demo ecosysteme
-├── 1 - Enonces       TP1 à TP5 à compléter (TODO)
-├── 2 - Corriges      TP1 à TP5 complets, avec réponses aux questions
+├── 1 - Enonces       TP1 à TP5 à compléter (TODO) + TP6 à TP11 optionnels
+├── 2 - Corriges      TP1 à TP11 complets, avec réponses aux questions
 └── 3 - Complements   exercices HBase supplémentaires
 ```
 
@@ -36,6 +47,7 @@ Chaque notebook se termine par un paragraphe **« Contrôle automatique »** qui
 | Impala | 4.5.2 | TP3, TP4, TP5 |
 | Zeppelin | 0.12.1 | notebooks de tous les TP |
 | Hue | 4.11.0 (PostgreSQL 15) | TP4, TP5 (console de visualisation) |
+| PostgreSQL (`crm-db`, profil `jdbc`) | 15 | TP11 optionnel (base source de l'extraction Spark JDBC) |
 
 La pile est reprise du dépôt [crystalloide/BD540](https://github.com/crystalloide/BD540) : mêmes versions, mêmes correctifs de compatibilité (détaillés dans [docs/notes-techniques.md](docs/notes-techniques.md)), plus les [adaptations propres aux TP HDD](#adaptations-de-la-pile-pour-les-tp-hdd).
 
@@ -92,6 +104,12 @@ Ouvrir ensuite **Zeppelin : http://localhost:8082**, notebook *HDD / 0 - Demarra
 | `docker compose --profile zeppelin --profile hbase up -d --build` | + TP3 (sauf la requête Impala) |
 | `docker compose up -d --build` | socle seul : HDFS, YARN, JobHistory, Hive |
 
+Hand-labs optionnels : TP6, TP7, TP8 et TP9 tournent avec le profil `zeppelin` (Impala facultatif pour le TP9) ; TP10 demande en plus `hbase` (la dernière étape, `HBaseStorageHandler`, demande Hive avec les jars HBase : voir le guide formateur) ; TP11 demande la base source, absente de `full` pour ne pas consommer de ressources :
+
+```bash
+docker compose --profile full --profile jdbc up -d crm-db   # TP11 : PostgreSQL « crm », 201 500 clients
+```
+
 ## Consoles web
 
 | Console | URL | Profil |
@@ -120,6 +138,8 @@ Raccourcis dans le dossier `url/`.
 | `clients/crm_2026-11.csv`, `web_2026-11.csv`, `magasins_2026-11.csv` | 36 712 lignes clients sur 3 canaux, avec anomalies volontaires (en-têtes, villes mal saisies ou absentes, lignes mal formées, CA invalides, doublons exacts) |
 | `catalogue/produits.csv`, `modifications.csv`, `promos.csv` | catalogue de 120 produits, 3 vagues de changements de prix datés, 15 promotions |
 | `attendus.json` | valeurs attendues, utilisées par les contrôles automatiques |
+| `commandes/commandes_2026-11.csv` | 60 000 commandes (janvier à novembre 2026), dont 1,5 % rattachées à un client inconnu : TP7 |
+| `attendus_optionnels.json` | valeurs attendues des hand-labs optionnels TP6 à TP11 |
 
 Détail : [data/hdd/README.md](data/hdd/README.md).
 
@@ -149,6 +169,12 @@ HDD/
 │   ├── tp3-hbase/              Java HBase (pom.xml), export happybase, HiveQL
 │   ├── tp4-pig-hive/           Pig Latin, UDF Java, PigServer, client JDBC (pom.xml), HiveQL
 │   ├── tp5-spark/              PySpark batch (spark-submit)
+│   ├── tp6-hdfs-api/           optionnel : API Java FileSystem (pom.xml)
+│   ├── tp7-mapreduce-avance/   optionnel : Writable, combiner, jointure, tri secondaire (pom.xml)
+│   ├── tp8-chainage/           optionnel : JobControl (pom.xml), script d'étape, DAG Airflow
+│   ├── tp9-formats-acid-iceberg/ optionnel : HiveQL formats / ACID / Iceberg, clients JDBC (pom.xml)
+│   ├── tp10-hbase-bulkload/    optionnel : ImportTsv, completebulkload, HBaseStorageHandler
+│   ├── tp11-spark-jdbc/        optionnel : base source PostgreSQL (initdb/), extraction PySpark
 │   └── commun/                 préparation de la zone du référentiel
 ├── data/hdd/                   jeux de données des TP
 ├── scripts/                    check_stack.sh, génération des données, atelier moteurs Hive
@@ -182,11 +208,12 @@ Par rapport au dépôt BD540 :
 ## Réinitialiser
 
 ```bash
-# Tout arrêter et repartir de zéro (HDFS, metastore, notebooks modifiés, base Hue)
-docker compose --profile full --profile llap down -v
+# Tout arrêter et repartir de zéro (HDFS, metastore, notebooks modifiés, base Hue, base du TP11)
+docker compose --profile full --profile llap --profile jdbc down -v
 ```
 ```bash
-# Ou Réinstaller seulement les notebooks d'origine (après une mise à jour du dépôt)
+# Ou Réinstaller seulement les notebooks d'origine (après une mise à jour du dépôt,
+# par exemple pour faire apparaître les notebooks des TP6 à TP11)
 docker compose --profile full rm -sf zeppelin && docker volume rm hdd-lab_zeppelin_notebook
 ```
 ```bash

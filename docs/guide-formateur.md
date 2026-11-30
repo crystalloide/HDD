@@ -38,14 +38,22 @@ docker save $(docker images --format '{{.Repository}}:{{.Tag}}' | grep -E '^hdd-
 
 ## Déroulé proposé sur 3 jours
 
-| Jour | Chapitre | Lab | Durée |
-|---|---|---|---|
-| 1 | 1. Le big data | démonstration *00 - Prise en main* (wordcount, consoles) | 15 min |
-| 1 | 2. Collecte et MapReduce (début) | **TP1** | 2 h 30 |
-| 2 | 2. Collecte et MapReduce (fin) | **TP2** | 1 h 30 |
-| 2 | 3. Stockage avec HBase | **TP3** | 2 h |
-| 3 | 4. Stockage sur HDFS, Pig et Hive | **TP4** | 2 h 30 |
-| 3 | Spark (prolongement) | **TP5** | 1 h 30 |
+Ordre des chapitres du support v2.2 et de l'horogramme V2.2. La première durée est celle de l'horogramme (séance de 21 h) ; la seconde, celle d'un TP fait en entier, quand le groupe a plus de temps.
+
+| Jour | Chapitre du support v2.2 | Lab | Durée en séance | TP complet |
+|---|---|---|---|---|
+| 1 | 1. Présentation globale d'Hadoop | démonstration *00 - Prise en main* (wordcount, consoles) | 15 min | 15 min |
+| 1 | 2. Stockage sur HDFS | **TP4** étapes 1 à 4 (zone HDFS partagée) | 45 min | 1 h |
+| 2 | 3. MapReduce, Tez et YARN | **TP1** | 2 h 20 (bilan compris) | 2 h 30 |
+| 2 | 3. MapReduce, Tez et YARN | **TP2** | 1 h 20 | 1 h 30 |
+| 2 – 3 | 4. Stockage avec HBase | **TP3** (étape 1 le jour 2) | 1 h 40 | 2 h |
+| 3 | 5. Consoles Hue et Zeppelin | démonstration (mise en pratique : TP4 étape 7) | 15 min | 15 min |
+| 3 | 6. Pig, Hive et Impala | **TP4** étapes 5 à 7 | 1 h 10 + bilan 10 min | 1 h 30 |
+| 3 | 7. Écosystème Spark | **TP5** (démonstration ou autonomie) | 30 min | 1 h 30 |
+
+Le déroulé détaillé, minute par minute et avec les numéros de diapositives du support v2.2, est dans l'horogramme *Horogramme HDD sur 3 jours - V2.2*.
+
+Les **hand-labs optionnels TP6 à TP11** ne sont pas dans ce déroulé : ils servent aux groupes en avance, aux stagiaires qui terminent un TP avant les autres, ou au travail en autonomie après la session (voir [Hand-labs optionnels](#hand-labs-optionnels-tp6-à-tp11)).
 
 Distribuer les **énoncés** (*1 - Enonces*) ; les **corrigés** (*2 - Corriges*) sont dans la même instance Zeppelin : à masquer ou à supprimer des postes si nécessaire (`docker exec zeppelin rm -rf "/opt/zeppelin/notebook/HDD/2 - Corriges"` puis redémarrer Zeppelin), ou à ouvrir en fin de TP.
 
@@ -89,6 +97,59 @@ Distribuer les **énoncés** (*1 - Enonces*) ; les **corrigés** (*2 - Corriges*
 - Version légère : le worker Spark n'a que 2 cœurs ; arrêter l'interpréteur Spark de Zeppelin avant le `spark-submit` de l'étape 7.
 - Les comparaisons TP4 / TP5 (paragraphe 5.3) doivent donner 0 écart : les règles de nettoyage sont identiques dans les deux chaînes.
 
+## Hand-labs optionnels (TP6 à TP11)
+
+| TP | Après | Durée | Profils | État de validation |
+|---|---|---|---|---|
+| TP6 — API Java HDFS | TP1 (ch. 2) | 45 min | `zeppelin` | code Java et contrôles validés en local ; blocs multiples et ACL à valider sur la pile |
+| TP7 — MapReduce avancé | TP1 (ch. 3) | 1 h 15 | `zeppelin` | corrigé exécuté de bout en bout en `LocalJobRunner` : valeurs de `attendus_optionnels.json` retrouvées |
+| TP8 — Chaînage et Airflow | TP7 ou TP2 (ch. 3) | 45 min | `zeppelin` | `JobControl` exécuté en local ; DAG chargé sans erreur par Airflow 3.1 (`DagBag`) |
+| TP9 — Formats, ACID, Iceberg | TP4 (ch. 6) | 1 h 15 | `zeppelin` | clients JDBC compilés ; **HiveQL à valider sur la pile** (ACID, compaction, Iceberg) |
+| TP10 — HBase bulk load | TP3 (ch. 4) | 45 min | `zeppelin`, `hbase` | génération des données validée ; **ImportTsv et `completebulkload` à valider sur la pile** |
+| TP11 — Spark JDBC | TP5 (ch. 2) | 30 min | `zeppelin`, `spark`, `jdbc` | extraction complète et incrémentale validée avec Spark 4 et PostgreSQL 16 hors conteneurs ; à valider sur la pile |
+
+« À valider sur la pile » : le code a été écrit pour les versions du lab et relu, mais il n'a pas pu être exécuté sur le cluster Docker lors de sa rédaction. Faire un passage complet du corrigé avant la première session.
+
+Les notebooks des TP6 à TP11 n'apparaissent dans Zeppelin qu'après reconstruction de l'image et remise à zéro du volume des notebooks (voir *Réinitialiser* dans le [README](../README.md#réinitialiser)) : les notebooks modifiés par les stagiaires sont alors perdus.
+
+### TP6 — API Java HDFS
+
+- Le fichier concaténé est écrit avec une **taille de bloc de 1 Mio** passée à `FileSystem.create` : 3 blocs pour 2,4 Mo, ce qui rend `getFileBlockLocations` parlant sans gros fichier. Avec un seul DataNode, chaque bloc n'a qu'un emplacement.
+- `DroitsHdfs` se lance avec `HADOOP_USER_NAME=hadoop` (il fait `chown`) puis emprunte trois identités par `UserGroupInformation.createRemoteUser(...).doAs(...)`. Attendu : `crm_admin=OK bob=OK eve=REFUSE`. Même rappel qu'au TP4 : en authentification simple, n'importe qui peut se déclarer `hadoop`.
+- `FileSystem.newInstance` (et non `FileSystem.get`) dans chaque `doAs` : le cache de `FileSystem` est indexé par utilisateur, mais un `close()` sur l'instance partagée casserait le reste du programme.
+
+### TP7 — MapReduce avancé
+
+- Le combiner « faux » (moyenne de moyennes) donne volontairement un panier moyen différent du bon : comparer les deux sorties et les compteurs `combine_in` / `combine_out`. Le combiner n'est pas garanti : un résultat juste ne doit jamais en dépendre.
+- Jointure : 22 092 clients joints, 2 162 clients sans commande, 1 417 commandes orphelines (`attendus_optionnels.json`).
+- Tri secondaire : sans le `GroupingComparator`, le reducer reçoit un groupe par clé composite (ville, montant) au lieu d'un groupe par ville, et le « top 3 » laisse passer presque toutes les lignes. Faire l'essai en commentant la ligne `setGroupingComparatorClass`.
+
+### TP8 — Chaînage et Airflow
+
+- Le lab n'embarque pas Airflow : le DAG est vérifié par `verifier_dag.py` (lecture par `ast`). Pour le montrer en vrai, un Airflow 3 de démonstration sur le poste formateur suffit (`pip install apache-airflow`, puis `airflow standalone`) ; les tâches appellent `executer_etape.sh`, qu'il faudra adapter au conteneur qui porte les clients Hadoop.
+- Relancer deux fois la chaîne montre l'idempotence : la seconde exécution affiche `DEJA_FAIT` pour chaque étape (présence de `_SUCCESS`).
+- `JobControl` est un `Runnable` : le corrigé le lance dans un thread, suit l'état des jobs par une boucle sur `allFinished()`, puis appelle `stop()`. Sans `stop()`, le thread de `JobControl` tourne indéfiniment.
+
+### TP9 — Formats, ACID et Iceberg
+
+- Les tailles mesurées dépendent des versions : l'ordre attendu est TEXTFILE > gzip > Parquet Snappy ≥ ORC ZSTD. Le jeu de mesure fait 722 840 lignes (20 copies de `clients_propres`, qui applique des règles plus simples que le TP1 : 36 142 lignes au lieu de 36 025).
+- ACID : `hive.support.concurrency`, `DbTxnManager` et un thread de compaction (`hive.compactor.worker.threads=1`) sont déjà dans `hive-conf/hive-site.xml`. La compaction majeure est asynchrone : `SHOW COMPACTIONS` peut afficher `initiated` ou `working` quelques minutes.
+- Iceberg : le voyage dans le temps demande un identifiant d'instantané, lu dans la table de métadonnées `.snapshots`. L'énoncé le fait coller à la main (paragraphe C.3 bis) ; le corrigé le fait par `VoyageIceberg`.
+- En cas d'échec Iceberg (image Hive sans le module), garder la partie ACID et traiter Iceberg en démonstration commentée.
+
+### TP10 — HBase bulk load
+
+- `ImportTsv` est lancé en mode `local` (`-Dmapreduce.framework.name=local`) : le conteneur Zeppelin porte les jars HBase, pas les conteneurs YARN. Les HFiles sont écrits dans HDFS, puis `completebulkload` les déplace dans les régions.
+- Table relancée : `creer_table.hbase` supprime et recrée `catalogue_bulk` avec ses 4 régions.
+- L'étape « Pour aller plus loin » (`HBaseStorageHandler`) peut échouer selon l'image Hive (`ClassNotFoundException`, délai ZooKeeper) : c'est annoncé dans l'énoncé ; s'en servir pour discuter les prérequis d'exploitation.
+
+### TP11 — Spark JDBC
+
+- Démarrer la base avant le TP : `docker compose --profile full --profile jdbc up -d crm-db`, puis attendre l'état `healthy` (la base est remplie au premier démarrage).
+- `docker compose logs crm-db` montre les 4 requêtes `SELECT ... WHERE id >= ... AND id < ...` envoyées en parallèle : c'est la démonstration de `partitionColumn` / `numPartitions`.
+- Le pilote PostgreSQL est celui de l'interpréteur JDBC de Zeppelin (`/opt/zeppelin/interpreter/jdbc/postgresql-*.jar`), passé à `spark-submit --jars`.
+- Version légère : arrêter l'interpréteur Spark de Zeppelin avant le `spark-submit` (worker à 2 cœurs).
+
 ## Remettre un TP à zéro (paragraphe `%sh`)
 
 ```bash
@@ -99,6 +160,8 @@ export HADOOP_USER_NAME=hadoop
 hdfs dfs -deleteSnapshot /data/referentiel/clients avant_maj ; hdfs dfsadmin -disallowSnapshot /data/referentiel/clients
 hdfs dfsadmin -clrSpaceQuota /data/referentiel/clients ; hdfs dfsadmin -clrQuota /data/referentiel/clients
 hdfs dfs -rm -r -f -skipTrash /data/referentiel
+# hand-labs optionnels
+hdfs dfs -rm -r -f -skipTrash /data/tp6 /data/tp7 /data/tp8 /data/tp9 /data/tp10 /data/tp11 ; rm -rf /tmp/hdd/tp6 /tmp/hdd/tp7 /tmp/hdd/tp8 /tmp/hdd/tp9 /tmp/hdd/tp10 /tmp/hdd/tp11
 ```
 
 ```sql
@@ -106,6 +169,8 @@ hdfs dfs -rm -r -f -skipTrash /data/referentiel
 DROP DATABASE IF EXISTS referentiel CASCADE;
 DROP DATABASE IF EXISTS catalogue CASCADE;
 DROP DATABASE IF EXISTS tp1 CASCADE;
+DROP DATABASE IF EXISTS tp9 CASCADE;   -- TP9 : tables gérées (ACID, Iceberg), DROP supprime aussi les données
+DROP DATABASE IF EXISTS tp10 CASCADE;
 ```
 
 ```

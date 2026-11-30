@@ -1,0 +1,537 @@
+{
+  "paragraphs": [
+    {
+      "title": "Présentation du TP",
+      "text": "%md\n## TP11 (optionnel, bonus) — Alimenter la zone brute HDFS depuis une base relationnelle avec Spark JDBC\n\n**Objectif** : transférer une table d'un SGBDR (PostgreSQL) vers HDFS en **Parquet**, en lisant la base **en parallèle**, puis ne ramener ensuite que les **nouveautés** (chargement incrémental par filigrane sur `date_maj`). C'est le remplaçant de Sqoop, retiré en 2021.\n\nProgramme HDD : *Transfert de données depuis un système de persistance dans Hadoop*. Support : chapitre 2 (alimenter HDFS, transfert depuis une base relationnelle, capture des changements). Durée indicative : 30 min, en autonomie.\n\n| Étape | Contenu |\n|---|---|\n| 0. Source | service `crm-db` (PostgreSQL 15) : 201 500 clients, dont 1 500 créés après le premier chargement |\n| 1. Chargement complet | `partitionColumn`, `lowerBound`, `upperBound`, `numPartitions` : 4 requêtes simultanées |\n| 2. Chargement incrémental | filigrane = plus grand `date_maj` déjà chargé ; ajout d'un lot |\n| 3. Exposer | table externe Hive sur le Parquet |\n\n**Critères de réussite** : 200 000 lignes en 4 fichiers Parquet ; l'incrémental ajoute 1 500 lignes, puis 0 au passage suivant ; Hive voit 201 500 clients.\n\n> Version légère du lab (worker Spark à 2 cœurs) : arrêter d'abord l'interpréteur Spark de Zeppelin (menu utilisateur > *Interpreter* > `spark` > *restart*), sinon `spark-submit` reste en attente (*WAITING*).\n\n**Prérequis** : profil `full` (ou `zeppelin`), plus la base source, à démarrer **depuis le terminal de la VM** :\n\n```\ndocker compose --profile jdbc up -d crm-db\n```",
+      "user": "anonymous",
+      "dateUpdated": "2026-11-23 09:00:00.000",
+      "progress": 0,
+      "config": {
+        "tableHide": false,
+        "editorSetting": {
+          "language": "markdown",
+          "editOnDblClick": true,
+          "completionKey": "TAB",
+          "completionSupport": false
+        },
+        "colWidth": 12.0,
+        "editorMode": "ace/mode/markdown",
+        "fontSize": 9.0,
+        "editorHide": true,
+        "title": true,
+        "results": {},
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1795824000001_257731341",
+      "id": "20261123-090001_257731341",
+      "dateCreated": "2026-11-23 09:00:00.000",
+      "status": "FINISHED",
+      "results": {
+        "code": "SUCCESS",
+        "msg": [
+          {
+            "type": "HTML",
+            "data": "<div class=\"markdown-body\">\n<h2>TP11 (optionnel, bonus) — Alimenter la zone brute HDFS depuis une base relationnelle avec Spark JDBC</h2>\n<p><strong>Objectif</strong> : transférer une table d'un SGBDR (PostgreSQL) vers HDFS en <strong>Parquet</strong>, en lisant la base <strong>en parallèle</strong>, puis ne ramener ensuite que les <strong>nouveautés</strong> (chargement incrémental par filigrane sur <code>date_maj</code>). C'est le remplaçant de Sqoop, retiré en 2021.</p>\n<p>Programme HDD : <em>Transfert de données depuis un système de persistance dans Hadoop</em>. Support : chapitre 2 (alimenter HDFS, transfert depuis une base relationnelle, capture des changements). Durée indicative : 30 min, en autonomie.</p>\n<table>\n<thead>\n<tr>\n<th>Étape</th>\n<th>Contenu</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>0. Source</td>\n<td>service <code>crm-db</code> (PostgreSQL 15) : 201 500 clients, dont 1 500 créés après le premier chargement</td>\n</tr>\n<tr>\n<td>1. Chargement complet</td>\n<td><code>partitionColumn</code>, <code>lowerBound</code>, <code>upperBound</code>, <code>numPartitions</code> : 4 requêtes simultanées</td>\n</tr>\n<tr>\n<td>2. Chargement incrémental</td>\n<td>filigrane = plus grand <code>date_maj</code> déjà chargé ; ajout d'un lot</td>\n</tr>\n<tr>\n<td>3. Exposer</td>\n<td>table externe Hive sur le Parquet</td>\n</tr>\n</tbody>\n</table>\n<p><strong>Critères de réussite</strong> : 200 000 lignes en 4 fichiers Parquet ; l'incrémental ajoute 1 500 lignes, puis 0 au passage suivant ; Hive voit 201 500 clients.</p>\n<blockquote>\n<p>Version légère du lab (worker Spark à 2 cœurs) : arrêter d'abord l'interpréteur Spark de Zeppelin (menu utilisateur &gt; <em>Interpreter</em> &gt; <code>spark</code> &gt; <em>restart</em>), sinon <code>spark-submit</code> reste en attente (<em>WAITING</em>).</p>\n</blockquote>\n<p><strong>Prérequis</strong> : profil <code>full</code> (ou <code>zeppelin</code>), plus la base source, à démarrer <strong>depuis le terminal de la VM</strong> :</p>\n<pre><code>docker compose --profile jdbc up -d crm-db\n</code></pre>\n</div>"
+          }
+        ]
+      },
+      "dateStarted": "2026-11-23 09:00:00.000",
+      "dateFinished": "2026-11-23 09:00:00.000"
+    },
+    {
+      "title": "0.1 Vérifier la source et le pilote",
+      "text": "%sh\nPG_JAR=$(ls /opt/zeppelin/interpreter/jdbc/postgresql-*.jar 2>/dev/null | head -1)\necho \"pilote JDBC PostgreSQL : ${PG_JAR:-ABSENT}\"\nif (exec 3<>/dev/tcp/crm-db/5432) 2>/dev/null; then echo \"crm-db:5432 joignable\"; else echo \"crm-db injoignable : docker compose --profile jdbc up -d crm-db\"; fi\nmkdir -p /tmp/hdd/tp11\nhdfs dfs -rm -r -f -skipTrash /data/tp11 > /dev/null 2>&1; hdfs dfs -mkdir -p /data/tp11",
+      "user": "anonymous",
+      "dateUpdated": "2026-11-23 09:00:00.000",
+      "progress": 0,
+      "config": {
+        "tableHide": false,
+        "editorSetting": {
+          "language": "sh",
+          "editOnDblClick": false,
+          "completionKey": "TAB",
+          "completionSupport": true
+        },
+        "colWidth": 12.0,
+        "editorMode": "ace/mode/sh",
+        "fontSize": 9.0,
+        "editorHide": false,
+        "title": true,
+        "results": {},
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1795824000002_367698712",
+      "id": "20261123-090002_367698712",
+      "dateCreated": "2026-11-23 09:00:00.000",
+      "status": "READY"
+    },
+    {
+      "title": "Étape 1",
+      "text": "%md\n### Étape 1 — Chargement complet, lu en parallèle\n\nSans option de découpage, Spark lit une table JDBC avec **une seule** requête, donc une seule tâche. Avec `partitionColumn` (numérique, date ou horodatage), `lowerBound`, `upperBound` et `numPartitions`, il génère N requêtes `WHERE id >= a AND id < b` lancées en même temps par les exécuteurs. Les bornes ne filtrent pas : elles ne servent qu'à calculer les tranches (d'où une petite requête préalable `MIN`/`MAX`).\n\nGarde-fous : une colonne indexée et bien répartie, un nombre de partitions que la base supporte (connexions simultanées), `fetchsize` pour éviter les allers-retours ligne à ligne.",
+      "user": "anonymous",
+      "dateUpdated": "2026-11-23 09:00:00.000",
+      "progress": 0,
+      "config": {
+        "tableHide": false,
+        "editorSetting": {
+          "language": "markdown",
+          "editOnDblClick": true,
+          "completionKey": "TAB",
+          "completionSupport": false
+        },
+        "colWidth": 12.0,
+        "editorMode": "ace/mode/markdown",
+        "fontSize": 9.0,
+        "editorHide": true,
+        "title": true,
+        "results": {},
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1795824000003_80778478",
+      "id": "20261123-090003_080778478",
+      "dateCreated": "2026-11-23 09:00:00.000",
+      "status": "FINISHED",
+      "results": {
+        "code": "SUCCESS",
+        "msg": [
+          {
+            "type": "HTML",
+            "data": "<div class=\"markdown-body\">\n<h3>Étape 1 — Chargement complet, lu en parallèle</h3>\n<p>Sans option de découpage, Spark lit une table JDBC avec <strong>une seule</strong> requête, donc une seule tâche. Avec <code>partitionColumn</code> (numérique, date ou horodatage), <code>lowerBound</code>, <code>upperBound</code> et <code>numPartitions</code>, il génère N requêtes <code>WHERE id &gt;= a AND id &lt; b</code> lancées en même temps par les exécuteurs. Les bornes ne filtrent pas : elles ne servent qu'à calculer les tranches (d'où une petite requête préalable <code>MIN</code>/<code>MAX</code>).</p>\n<p>Garde-fous : une colonne indexée et bien répartie, un nombre de partitions que la base supporte (connexions simultanées), <code>fetchsize</code> pour éviter les allers-retours ligne à ligne.</p>\n</div>"
+          }
+        ]
+      },
+      "dateStarted": "2026-11-23 09:00:00.000",
+      "dateFinished": "2026-11-23 09:00:00.000"
+    },
+    {
+      "title": "1.1 extraction_jdbc.py",
+      "text": "%sh\nmkdir -p /tmp/hdd/tp11\ncat > /tmp/hdd/tp11/extraction_jdbc.py <<'EOF'\n# -*- coding: utf-8 -*-\n\"\"\"\nTP11 (optionnel) — alimenter la zone brute HDFS depuis une base relationnelle avec Spark JDBC.\n\n    spark-submit --master spark://spark-master:7077 --conf spark.cores.max=2 \\\\\n        --jars /opt/zeppelin/interpreter/jdbc/postgresql-<version>.jar \\\\\n        extraction_jdbc.py complet|incremental <url_jdbc> <utilisateur> <mot_de_passe> <sortie_hdfs>\n\n  complet     : lit tous les clients connus à la date du premier chargement (filigrane\n                initial), en 4 lectures parallèles découpées sur la clé « id », et écrit\n                du Parquet (mode overwrite) dans <sortie>/lot=complet ;\n  incremental : relit le plus grand date_maj déjà chargé (le « filigrane »), ne demande à\n                la base que les lignes plus récentes et les ajoute dans <sortie>/lot=increment-<horodatage>.\n\nLes lignes « TP11_... » sont lues par les paragraphes de contrôle du notebook.\n\"\"\"\nimport sys\nimport time\n\nfrom pyspark.sql import SparkSession, functions as F\n\nFILIGRANE_INITIAL = \"2026-11-20 23:59:59\"     # date du premier chargement (scénario du TP)\nNB_PARTITIONS = 4\n\n\ndef bornes(spark, lecteur, requete):\n    \"\"\"min et max de la clé de découpage, demandés à la base (une seule petite requête).\"\"\"\n    r = (lecteur().option(\"dbtable\", f\"(SELECT MIN(id) AS mini, MAX(id) AS maxi, COUNT(*) AS n FROM ({requete}) q) b\")\n         .load().collect()[0])\n    return r[0], r[1], r[2]                   # par position : la casse des noms dépend de la base\n\n\ndef main():\n    if len(sys.argv) != 6 or sys.argv[1] not in (\"complet\", \"incremental\"):\n        print(__doc__)\n        sys.exit(2)\n    mode, url, utilisateur, mot_de_passe, sortie = sys.argv[1:]\n    spark = SparkSession.builder.appName(f\"tp11-extraction-{mode}\").getOrCreate()\n\n    def lecteur():\n        return (spark.read.format(\"jdbc\")\n                .option(\"url\", url).option(\"user\", utilisateur).option(\"password\", mot_de_passe)\n                .option(\"fetchsize\", \"10000\"))\n\n    if mode == \"complet\":\n        filigrane = FILIGRANE_INITIAL\n        requete = f\"SELECT * FROM clients WHERE date_maj <= CAST('{FILIGRANE_INITIAL}' AS TIMESTAMP)\"\n        lot = \"complet\"\n    else:\n        try:\n            deja = spark.read.parquet(sortie)\n        except Exception:                                   # AnalysisException : chemin absent\n            print(f\"TP11_ERREUR rien dans {sortie} : lancer d'abord le mode complet\")\n            spark.stop()\n            sys.exit(1)\n        filigrane = deja.agg(F.date_format(F.max(\"date_maj\"), \"yyyy-MM-dd HH:mm:ss\").alias(\"f\")).collect()[0][\"f\"]\n        requete = f\"SELECT * FROM clients WHERE date_maj > CAST('{filigrane}' AS TIMESTAMP)\"\n        lot = \"increment-\" + time.strftime(\"%Y%m%d%H%M%S\")\n    print(f\"TP11_FILIGRANE mode={mode} valeur={filigrane}\")\n\n    mini, maxi, attendu = bornes(spark, lecteur, requete)\n    if attendu == 0:\n        print(\"TP11_EXTRACTION mode=%s lignes=0 (rien de nouveau depuis le filigrane)\" % mode)\n        spark.stop()\n        return\n\n    # Lecture parallèle : Spark génère NB_PARTITIONS requêtes « WHERE id >= a AND id < b »\n    df = (lecteur()\n          .option(\"dbtable\", f\"({requete}) AS c\")\n          .option(\"partitionColumn\", \"id\")\n          .option(\"lowerBound\", str(mini))\n          .option(\"upperBound\", str(maxi + 1))\n          .option(\"numPartitions\", str(NB_PARTITIONS))\n          .load()\n          .withColumn(\"lot\", F.lit(lot)))\n    print(f\"TP11_PARTITIONS lues_en_parallele={df.rdd.getNumPartitions()} bornes={mini}..{maxi}\")\n\n    debut = time.time()\n    (df.write.mode(\"overwrite\" if mode == \"complet\" else \"append\")\n       .partitionBy(\"lot\").parquet(sortie))\n    duree = time.time() - debut\n\n    total = spark.read.parquet(sortie)\n    par_lot = {r[\"lot\"]: r[\"count\"] for r in total.groupBy(\"lot\").count().collect()}\n    print(f\"TP11_EXTRACTION mode={mode} lignes={attendu} duree_s={duree:.1f} lot={lot}\")\n    print(f\"TP11_TOTAL lignes={total.count()} lots={len(par_lot)} \" +\n          \" \".join(f\"{k}={v}\" for k, v in sorted(par_lot.items())))\n    spark.stop()\n\n\nif __name__ == \"__main__\":\n    main()\nEOF\necho \"écrit : /tmp/hdd/tp11/extraction_jdbc.py\"",
+      "user": "anonymous",
+      "dateUpdated": "2026-11-23 09:00:00.000",
+      "progress": 0,
+      "config": {
+        "tableHide": false,
+        "editorSetting": {
+          "language": "sh",
+          "editOnDblClick": false,
+          "completionKey": "TAB",
+          "completionSupport": true
+        },
+        "colWidth": 12.0,
+        "editorMode": "ace/mode/sh",
+        "fontSize": 9.0,
+        "editorHide": false,
+        "title": true,
+        "results": {},
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1795824000004_150952042",
+      "id": "20261123-090004_150952042",
+      "dateCreated": "2026-11-23 09:00:00.000",
+      "status": "READY"
+    },
+    {
+      "title": "1.2 Chargement complet (4 requêtes en parallèle)",
+      "text": "%sh\nPG_JAR=$(ls /opt/zeppelin/interpreter/jdbc/postgresql-*.jar 2>/dev/null | head -1)\nspark-submit --master spark://spark-master:7077 --conf spark.cores.max=2 --conf spark.executor.memory=1g --jars \"$PG_JAR\" /tmp/hdd/tp11/extraction_jdbc.py complet jdbc:postgresql://crm-db:5432/crm crm crm hdfs://namenode:8020/data/tp11/raw/crm/clients 2>&1 | grep -E 'TP11_|Error|Exception' | tee /tmp/hdd/tp11/complet.txt\nhdfs dfs -ls /data/tp11/raw/crm/clients/lot=complet | grep -c 'part-.*parquet' | sed 's/^/fichiers Parquet : /'",
+      "user": "anonymous",
+      "dateUpdated": "2026-11-23 09:00:00.000",
+      "progress": 0,
+      "config": {
+        "tableHide": false,
+        "editorSetting": {
+          "language": "sh",
+          "editOnDblClick": false,
+          "completionKey": "TAB",
+          "completionSupport": true
+        },
+        "colWidth": 12.0,
+        "editorMode": "ace/mode/sh",
+        "fontSize": 9.0,
+        "editorHide": false,
+        "title": true,
+        "results": {},
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1795824000005_534931820",
+      "id": "20261123-090005_534931820",
+      "dateCreated": "2026-11-23 09:00:00.000",
+      "status": "READY"
+    },
+    {
+      "title": "Étape 2",
+      "text": "%md\nCôté base, les 4 requêtes sont visibles dans le journal de PostgreSQL (`log_statement=all`), depuis le terminal de la VM : `docker compose logs crm-db | grep 'WHERE \"id\"'`.\n\n### Étape 2 — Chargement incrémental par filigrane\n\nLe filigrane (*watermark*) est la plus grande valeur de `date_maj` déjà chargée : la base ne renvoie que les lignes plus récentes, ajoutées dans un nouveau lot. Relancer sans nouveauté ne transfère rien : le traitement est **rejouable**. Limites : les suppressions ne sont pas vues, et une ligne modifiée crée une nouvelle version (dédoublonnage à faire en aval) — pour tout capter, il faut la capture des changements (Debezium + Kafka).",
+      "user": "anonymous",
+      "dateUpdated": "2026-11-23 09:00:00.000",
+      "progress": 0,
+      "config": {
+        "tableHide": false,
+        "editorSetting": {
+          "language": "markdown",
+          "editOnDblClick": true,
+          "completionKey": "TAB",
+          "completionSupport": false
+        },
+        "colWidth": 12.0,
+        "editorMode": "ace/mode/markdown",
+        "fontSize": 9.0,
+        "editorHide": true,
+        "title": true,
+        "results": {},
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1795824000006_17748511",
+      "id": "20261123-090006_017748511",
+      "dateCreated": "2026-11-23 09:00:00.000",
+      "status": "FINISHED",
+      "results": {
+        "code": "SUCCESS",
+        "msg": [
+          {
+            "type": "HTML",
+            "data": "<div class=\"markdown-body\">\n<p>Côté base, les 4 requêtes sont visibles dans le journal de PostgreSQL (<code>log_statement=all</code>), depuis le terminal de la VM : <code>docker compose logs crm-db | grep 'WHERE \"id\"'</code>.</p>\n<h3>Étape 2 — Chargement incrémental par filigrane</h3>\n<p>Le filigrane (<em>watermark</em>) est la plus grande valeur de <code>date_maj</code> déjà chargée : la base ne renvoie que les lignes plus récentes, ajoutées dans un nouveau lot. Relancer sans nouveauté ne transfère rien : le traitement est <strong>rejouable</strong>. Limites : les suppressions ne sont pas vues, et une ligne modifiée crée une nouvelle version (dédoublonnage à faire en aval) — pour tout capter, il faut la capture des changements (Debezium + Kafka).</p>\n</div>"
+          }
+        ]
+      },
+      "dateStarted": "2026-11-23 09:00:00.000",
+      "dateFinished": "2026-11-23 09:00:00.000"
+    },
+    {
+      "title": "2.1 Deux passages incrémentaux",
+      "text": "%sh\nPG_JAR=$(ls /opt/zeppelin/interpreter/jdbc/postgresql-*.jar 2>/dev/null | head -1)\nfor passage in 1 2; do\n  echo \"=== passage $passage\"\n  spark-submit --master spark://spark-master:7077 --conf spark.cores.max=2 --conf spark.executor.memory=1g --jars \"$PG_JAR\" /tmp/hdd/tp11/extraction_jdbc.py incremental jdbc:postgresql://crm-db:5432/crm crm crm hdfs://namenode:8020/data/tp11/raw/crm/clients 2>&1 | grep -E 'TP11_|Error|Exception' | tee /tmp/hdd/tp11/incremental_$passage.txt\ndone\nhdfs dfs -ls /data/tp11/raw/crm/clients",
+      "user": "anonymous",
+      "dateUpdated": "2026-11-23 09:00:00.000",
+      "progress": 0,
+      "config": {
+        "tableHide": false,
+        "editorSetting": {
+          "language": "sh",
+          "editOnDblClick": false,
+          "completionKey": "TAB",
+          "completionSupport": true
+        },
+        "colWidth": 12.0,
+        "editorMode": "ace/mode/sh",
+        "fontSize": 9.0,
+        "editorHide": false,
+        "title": true,
+        "results": {},
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1795824000007_591227034",
+      "id": "20261123-090007_591227034",
+      "dateCreated": "2026-11-23 09:00:00.000",
+      "status": "READY"
+    },
+    {
+      "title": "Étape 3",
+      "text": "%md\n### Étape 3 — Exposer la zone brute en SQL",
+      "user": "anonymous",
+      "dateUpdated": "2026-11-23 09:00:00.000",
+      "progress": 0,
+      "config": {
+        "tableHide": false,
+        "editorSetting": {
+          "language": "markdown",
+          "editOnDblClick": true,
+          "completionKey": "TAB",
+          "completionSupport": false
+        },
+        "colWidth": 12.0,
+        "editorMode": "ace/mode/markdown",
+        "fontSize": 9.0,
+        "editorHide": true,
+        "title": true,
+        "results": {},
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1795824000008_414043724",
+      "id": "20261123-090008_414043724",
+      "dateCreated": "2026-11-23 09:00:00.000",
+      "status": "FINISHED",
+      "results": {
+        "code": "SUCCESS",
+        "msg": [
+          {
+            "type": "HTML",
+            "data": "<div class=\"markdown-body\">\n<h3>Étape 3 — Exposer la zone brute en SQL</h3>\n</div>"
+          }
+        ]
+      },
+      "dateStarted": "2026-11-23 09:00:00.000",
+      "dateFinished": "2026-11-23 09:00:00.000"
+    },
+    {
+      "title": "3.1 Table externe Hive partitionnée par lot",
+      "text": "%hive\nCREATE DATABASE IF NOT EXISTS tp11;\nDROP TABLE IF EXISTS tp11.clients_crm;\nCREATE EXTERNAL TABLE tp11.clients_crm (\n  id BIGINT, code_client STRING, nom STRING, ville STRING, segment STRING,\n  ca DECIMAL(12,2), date_maj TIMESTAMP)\nPARTITIONED BY (lot STRING)\nSTORED AS PARQUET\nLOCATION '/data/tp11/raw/crm/clients';\nMSCK REPAIR TABLE tp11.clients_crm;\nSELECT lot, COUNT(*) AS clients, MAX(date_maj) AS dernier_maj FROM tp11.clients_crm GROUP BY lot ORDER BY lot;",
+      "user": "anonymous",
+      "dateUpdated": "2026-11-23 09:00:00.000",
+      "progress": 0,
+      "config": {
+        "tableHide": false,
+        "editorSetting": {
+          "language": "sql",
+          "editOnDblClick": false,
+          "completionKey": "TAB",
+          "completionSupport": true
+        },
+        "colWidth": 12.0,
+        "editorMode": "ace/mode/sql",
+        "fontSize": 9.0,
+        "editorHide": false,
+        "title": true,
+        "results": {},
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1795824000009_420982794",
+      "id": "20261123-090009_420982794",
+      "dateCreated": "2026-11-23 09:00:00.000",
+      "status": "READY"
+    },
+    {
+      "title": "Questions",
+      "text": "%md\n**Questions**\n\n1. Que se passe-t-il si `lowerBound`/`upperBound` sont faux (par exemple 1 et 1 000 pour des identifiants jusqu'à 200 000) ?\n2. Pourquoi ne pas mettre `numPartitions` à 200 ?\n3. Quelles modifications de la source le chargement par filigrane ne voit-il pas ?\n4. Comment rendre ce transfert quotidien et fiable ?",
+      "user": "anonymous",
+      "dateUpdated": "2026-11-23 09:00:00.000",
+      "progress": 0,
+      "config": {
+        "tableHide": false,
+        "editorSetting": {
+          "language": "markdown",
+          "editOnDblClick": true,
+          "completionKey": "TAB",
+          "completionSupport": false
+        },
+        "colWidth": 12.0,
+        "editorMode": "ace/mode/markdown",
+        "fontSize": 9.0,
+        "editorHide": true,
+        "title": true,
+        "results": {},
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1795824000010_277350849",
+      "id": "20261123-090010_277350849",
+      "dateCreated": "2026-11-23 09:00:00.000",
+      "status": "FINISHED",
+      "results": {
+        "code": "SUCCESS",
+        "msg": [
+          {
+            "type": "HTML",
+            "data": "<div class=\"markdown-body\">\n<p><strong>Questions</strong></p>\n<ol>\n<li>Que se passe-t-il si <code>lowerBound</code>/<code>upperBound</code> sont faux (par exemple 1 et 1 000 pour des identifiants jusqu'à 200 000) ?</li>\n<li>Pourquoi ne pas mettre <code>numPartitions</code> à 200 ?</li>\n<li>Quelles modifications de la source le chargement par filigrane ne voit-il pas ?</li>\n<li>Comment rendre ce transfert quotidien et fiable ?</li>\n</ol>\n</div>"
+          }
+        ]
+      },
+      "dateStarted": "2026-11-23 09:00:00.000",
+      "dateFinished": "2026-11-23 09:00:00.000"
+    },
+    {
+      "title": "Réponses",
+      "text": "%md\n**Réponses**\n\n1. Aucune ligne n'est perdue (les tranches extrêmes sont ouvertes : `id < 251 OR id IS NULL`, `id >= 751`), mais la dernière tranche reçoit presque tout : une tâche géante, pas de parallélisme.\n2. 200 connexions simultanées sur la base de production : risque de saturation pour les applications métier. On dimensionne sur ce que la base supporte (souvent 4 à 16), et on extrait hors des heures de pointe ou depuis un réplica.\n3. Les suppressions, les modifications qui n'actualisent pas `date_maj`, et les transactions validées tardivement avec un `date_maj` antérieur au filigrane. Remède : capture des changements dans le journal de la base (Debezium vers Kafka, puis HDFS), ou recouvrement du filigrane (relire une marge et dédoublonner).\n4. Une tâche Airflow (TP8) par table et par jour, idempotente (écriture dans un lot daté, remplacé en cas de reprise), contrôle des volumes (lignes lues = lignes écrites), alerte en cas d'écart.",
+      "user": "anonymous",
+      "dateUpdated": "2026-11-23 09:00:00.000",
+      "progress": 0,
+      "config": {
+        "tableHide": false,
+        "editorSetting": {
+          "language": "markdown",
+          "editOnDblClick": true,
+          "completionKey": "TAB",
+          "completionSupport": false
+        },
+        "colWidth": 12.0,
+        "editorMode": "ace/mode/markdown",
+        "fontSize": 9.0,
+        "editorHide": true,
+        "title": true,
+        "results": {},
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1795824000011_659572615",
+      "id": "20261123-090011_659572615",
+      "dateCreated": "2026-11-23 09:00:00.000",
+      "status": "FINISHED",
+      "results": {
+        "code": "SUCCESS",
+        "msg": [
+          {
+            "type": "HTML",
+            "data": "<div class=\"markdown-body\">\n<p><strong>Réponses</strong></p>\n<ol>\n<li>Aucune ligne n'est perdue (les tranches extrêmes sont ouvertes : <code>id &lt; 251 OR id IS NULL</code>, <code>id &gt;= 751</code>), mais la dernière tranche reçoit presque tout : une tâche géante, pas de parallélisme.</li>\n<li>200 connexions simultanées sur la base de production : risque de saturation pour les applications métier. On dimensionne sur ce que la base supporte (souvent 4 à 16), et on extrait hors des heures de pointe ou depuis un réplica.</li>\n<li>Les suppressions, les modifications qui n'actualisent pas <code>date_maj</code>, et les transactions validées tardivement avec un <code>date_maj</code> antérieur au filigrane. Remède : capture des changements dans le journal de la base (Debezium vers Kafka, puis HDFS), ou recouvrement du filigrane (relire une marge et dédoublonner).</li>\n<li>Une tâche Airflow (TP8) par table et par jour, idempotente (écriture dans un lot daté, remplacé en cas de reprise), contrôle des volumes (lignes lues = lignes écrites), alerte en cas d'écart.</li>\n</ol>\n</div>"
+          }
+        ]
+      },
+      "dateStarted": "2026-11-23 09:00:00.000",
+      "dateFinished": "2026-11-23 09:00:00.000"
+    },
+    {
+      "title": "Contrôle",
+      "text": "%md\n### Contrôle des critères de réussite",
+      "user": "anonymous",
+      "dateUpdated": "2026-11-23 09:00:00.000",
+      "progress": 0,
+      "config": {
+        "tableHide": false,
+        "editorSetting": {
+          "language": "markdown",
+          "editOnDblClick": true,
+          "completionKey": "TAB",
+          "completionSupport": false
+        },
+        "colWidth": 12.0,
+        "editorMode": "ace/mode/markdown",
+        "fontSize": 9.0,
+        "editorHide": true,
+        "title": true,
+        "results": {},
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1795824000012_990841787",
+      "id": "20261123-090012_990841787",
+      "dateCreated": "2026-11-23 09:00:00.000",
+      "status": "FINISHED",
+      "results": {
+        "code": "SUCCESS",
+        "msg": [
+          {
+            "type": "HTML",
+            "data": "<div class=\"markdown-body\">\n<h3>Contrôle des critères de réussite</h3>\n</div>"
+          }
+        ]
+      },
+      "dateStarted": "2026-11-23 09:00:00.000",
+      "dateFinished": "2026-11-23 09:00:00.000"
+    },
+    {
+      "title": "Contrôle automatique",
+      "text": "%sh\nok () { printf \"  [ OK ] %s\\n\" \"$1\"; }; ko () { printf \"  [ KO ] %s\\n\" \"$1\"; }\ngrep -q 'TP11_EXTRACTION mode=complet lignes=200000' /tmp/hdd/tp11/complet.txt 2>/dev/null && ok \"chargement complet : 200 000 lignes\" || ko \"chargement complet (1.2)\"\ngrep -q 'lues_en_parallele=4' /tmp/hdd/tp11/complet.txt 2>/dev/null && ok \"lecture JDBC en 4 partitions\" || ko \"lecture parallèle (TODO 1)\"\nn=$(hdfs dfs -ls /data/tp11/raw/crm/clients/lot=complet 2>/dev/null | grep -c 'part-.*parquet')\n[ \"$n\" = 4 ] && ok \"4 fichiers Parquet (un par partition lue)\" || ko \"fichiers Parquet : $n\"\ngrep -q 'mode=incremental lignes=1500' /tmp/hdd/tp11/incremental_1.txt 2>/dev/null && ok \"1er incrémental : 1 500 nouvelles lignes\" || ko \"1er incrémental (2.1, TODO 2)\"\ngrep -q 'lignes=0' /tmp/hdd/tp11/incremental_2.txt 2>/dev/null && ok \"2e incrémental : rien de nouveau (rejouable)\" || ko \"2e incrémental (2.1)\"\ngrep -q 'TP11_TOTAL lignes=201500 lots=2' /tmp/hdd/tp11/incremental_1.txt 2>/dev/null && ok \"zone brute : 201 500 clients en 2 lots\" || ko \"total de la zone brute\"",
+      "user": "anonymous",
+      "dateUpdated": "2026-11-23 09:00:00.000",
+      "progress": 0,
+      "config": {
+        "tableHide": false,
+        "editorSetting": {
+          "language": "sh",
+          "editOnDblClick": false,
+          "completionKey": "TAB",
+          "completionSupport": true
+        },
+        "colWidth": 12.0,
+        "editorMode": "ace/mode/sh",
+        "fontSize": 9.0,
+        "editorHide": false,
+        "title": true,
+        "results": {},
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1795824000013_286367900",
+      "id": "20261123-090013_286367900",
+      "dateCreated": "2026-11-23 09:00:00.000",
+      "status": "READY"
+    }
+  ],
+  "name": "TP11 - Optionnel - Alimenter HDFS depuis une base avec Spark JDBC",
+  "id": "2HD11CORX",
+  "defaultInterpreterGroup": "spark",
+  "version": "0.12.1",
+  "noteParams": {},
+  "noteForms": {},
+  "angularObjects": {},
+  "config": {
+    "isZeppelinNotebookCronEnable": false,
+    "looknfeel": "default",
+    "personalizedMode": "false"
+  },
+  "info": {},
+  "path": "/HDD/2 - Corriges/TP11 - Optionnel - Alimenter HDFS depuis une base avec Spark JDBC"
+}

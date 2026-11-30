@@ -21,7 +21,7 @@ préinstallés :
 | Notebook | Contenu |
 |---|---|
 | **HDD / 0 - Demarrage / 00 - Prise en main** | vérification du cluster, démonstration wordcount du chapitre 1 |
-| **HDD / 1 - Enonces**, **HDD / 2 - Corriges** | les 5 TP de la formation HDD (voir le README) |
+| **HDD / 1 - Enonces**, **HDD / 2 - Corriges** | les 5 TP de la formation HDD et les 6 hand-labs optionnels TP6 à TP11 (voir le README) |
 | **HDD / 0 - Demarrage / Demo ecosysteme** | la même table interrogée par HDFS, Hive, Spark, Impala et HBase : vérification de bout en bout |
 
 
@@ -65,6 +65,10 @@ s'exécutent pas.
 | TP3 HBase | `%hbase`, `%sh` (programmes Java), `%python` (happybase), `%hive`, `%impala` |
 | TP4 Pig / Hive / Java | `%sh` (HDFS, `pig`, Java), `%hive`, `%impala` |
 | TP5 Spark | `%spark.pyspark`, `%spark.sql`, `%sh`, `%hive`, `%impala` |
+| TP6, TP7, TP8 (optionnels) | `%sh` (HDFS, `javac`, `yarn jar`, `java`) |
+| TP9 (optionnel) | `%hive`, `%sh` (clients JDBC Java), `%impala` (facultatif) |
+| TP10 (optionnel) | `%hbase`, `%sh` (ImportTsv, bulk load), `%python` (happybase), `%hive` |
+| TP11 (optionnel) | `%sh` (`spark-submit`), `%hive` |
 | Démarrage, démo | en plus : `%file`, `%java`, `%python.ipython` |
 
 Remarques :

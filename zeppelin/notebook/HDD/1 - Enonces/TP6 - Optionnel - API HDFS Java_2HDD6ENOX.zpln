@@ -1,0 +1,628 @@
+{
+  "paragraphs": [
+    {
+      "title": "Présentation du TP",
+      "text": "%md\n## TP6 (optionnel) — Développer avec l'API HDFS Java\n\n**Objectif** : écrire, lire et administrer des fichiers HDFS **par programme**, avec la classe `FileSystem` : c'est l'API qu'utilisent MapReduce, Hive, Spark… et vos propres applications.\n\nProgramme HDD : *L'API HDFS Java*. Support : chapitre 2 (API HDFS Java, métadonnées et blocs, copier / lister / supprimer). Durée indicative : 45 min, en autonomie.\n\n| Étape | Contenu |\n|---|---|\n| 1. Écrire | `DepotHdfs` : `copyFromLocalFile`, `create` avec une taille de bloc choisie, `FSDataOutputStream`, relecture par `FSDataInputStream` |\n| 2. Inspecter | `InspecteurHdfs` : `listFiles` (parcours récursif), `getFileBlockLocations`, `getContentSummary`, `globStatus` |\n| 3. Protéger | `DroitsHdfs` : `setOwner`, `setPermission`, `modifyAclEntries`, puis accès « en tant que » (`UserGroupInformation.doAs`) |\n\n**Critères de réussite** : 3 fichiers déposés et un manifeste relisible ; le fichier concaténé occupe **3 blocs** de 1 Mo ; `bob` (marketing) lit la zone protégée grâce à l'ACL, `eve` est refusée.\n\nPrérequis : profil `zeppelin` (ou `full`). Zone de travail : `/data/tp6`. Le code est compilé avec `javac` dans le conteneur Zeppelin (le `pom.xml` est fourni dans `tp/tp6-hdfs-api` pour un IDE).",
+      "user": "anonymous",
+      "dateUpdated": "2026-11-23 09:00:00.000",
+      "progress": 0,
+      "config": {
+        "tableHide": false,
+        "editorSetting": {
+          "language": "markdown",
+          "editOnDblClick": true,
+          "completionKey": "TAB",
+          "completionSupport": false
+        },
+        "colWidth": 12.0,
+        "editorMode": "ace/mode/markdown",
+        "fontSize": 9.0,
+        "editorHide": true,
+        "title": true,
+        "results": {},
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1795824000001_77824074",
+      "id": "20261123-090001_077824074",
+      "dateCreated": "2026-11-23 09:00:00.000",
+      "status": "FINISHED",
+      "results": {
+        "code": "SUCCESS",
+        "msg": [
+          {
+            "type": "HTML",
+            "data": "<div class=\"markdown-body\">\n<h2>TP6 (optionnel) — Développer avec l'API HDFS Java</h2>\n<p><strong>Objectif</strong> : écrire, lire et administrer des fichiers HDFS <strong>par programme</strong>, avec la classe <code>FileSystem</code> : c'est l'API qu'utilisent MapReduce, Hive, Spark… et vos propres applications.</p>\n<p>Programme HDD : <em>L'API HDFS Java</em>. Support : chapitre 2 (API HDFS Java, métadonnées et blocs, copier / lister / supprimer). Durée indicative : 45 min, en autonomie.</p>\n<table>\n<thead>\n<tr>\n<th>Étape</th>\n<th>Contenu</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>1. Écrire</td>\n<td><code>DepotHdfs</code> : <code>copyFromLocalFile</code>, <code>create</code> avec une taille de bloc choisie, <code>FSDataOutputStream</code>, relecture par <code>FSDataInputStream</code></td>\n</tr>\n<tr>\n<td>2. Inspecter</td>\n<td><code>InspecteurHdfs</code> : <code>listFiles</code> (parcours récursif), <code>getFileBlockLocations</code>, <code>getContentSummary</code>, <code>globStatus</code></td>\n</tr>\n<tr>\n<td>3. Protéger</td>\n<td><code>DroitsHdfs</code> : <code>setOwner</code>, <code>setPermission</code>, <code>modifyAclEntries</code>, puis accès « en tant que » (<code>UserGroupInformation.doAs</code>)</td>\n</tr>\n</tbody>\n</table>\n<p><strong>Critères de réussite</strong> : 3 fichiers déposés et un manifeste relisible ; le fichier concaténé occupe <strong>3 blocs</strong> de 1 Mo ; <code>bob</code> (marketing) lit la zone protégée grâce à l'ACL, <code>eve</code> est refusée.</p>\n<p>Prérequis : profil <code>zeppelin</code> (ou <code>full</code>). Zone de travail : <code>/data/tp6</code>. Le code est compilé avec <code>javac</code> dans le conteneur Zeppelin (le <code>pom.xml</code> est fourni dans <code>tp/tp6-hdfs-api</code> pour un IDE).</p>\n</div>"
+          }
+        ]
+      },
+      "dateStarted": "2026-11-23 09:00:00.000",
+      "dateFinished": "2026-11-23 09:00:00.000"
+    },
+    {
+      "title": "0.1 Repartir d'une zone vide",
+      "text": "%sh\nhdfs dfs -rm -r -f -skipTrash /data/tp6 > /dev/null 2>&1\nHADOOP_USER_NAME=hadoop hdfs dfs -rm -r -f -skipTrash /data/tp6 > /dev/null 2>&1\nhdfs dfs -mkdir -p /data/tp6 && hdfs dfs -ls -d /data/tp6\nls -l /opt/data/hdd/clients/",
+      "user": "anonymous",
+      "dateUpdated": "2026-11-23 09:00:00.000",
+      "progress": 0,
+      "config": {
+        "tableHide": false,
+        "editorSetting": {
+          "language": "sh",
+          "editOnDblClick": false,
+          "completionKey": "TAB",
+          "completionSupport": true
+        },
+        "colWidth": 12.0,
+        "editorMode": "ace/mode/sh",
+        "fontSize": 9.0,
+        "editorHide": false,
+        "title": true,
+        "results": {},
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1795824000002_483009298",
+      "id": "20261123-090002_483009298",
+      "dateCreated": "2026-11-23 09:00:00.000",
+      "status": "READY"
+    },
+    {
+      "title": "Étape 1",
+      "text": "%md\n### Étape 1 — Écrire dans HDFS\n\n`FileSystem.get` (ou `path.getFileSystem(conf)`) choisit l'implémentation d'après l'URI : `hdfs://` → `DistributedFileSystem`, `file://` → système local, `s3a://`… Le même code fonctionne partout.\n\n`fs.create(chemin, écraser, tampon, réplication, tailleBloc)` fixe la **taille de bloc par fichier** : on prend ici 1 Mo (le minimum accepté par le NameNode) pour obtenir plusieurs blocs avec un petit fichier.",
+      "user": "anonymous",
+      "dateUpdated": "2026-11-23 09:00:00.000",
+      "progress": 0,
+      "config": {
+        "tableHide": false,
+        "editorSetting": {
+          "language": "markdown",
+          "editOnDblClick": true,
+          "completionKey": "TAB",
+          "completionSupport": false
+        },
+        "colWidth": 12.0,
+        "editorMode": "ace/mode/markdown",
+        "fontSize": 9.0,
+        "editorHide": true,
+        "title": true,
+        "results": {},
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1795824000003_671465465",
+      "id": "20261123-090003_671465465",
+      "dateCreated": "2026-11-23 09:00:00.000",
+      "status": "FINISHED",
+      "results": {
+        "code": "SUCCESS",
+        "msg": [
+          {
+            "type": "HTML",
+            "data": "<div class=\"markdown-body\">\n<h3>Étape 1 — Écrire dans HDFS</h3>\n<p><code>FileSystem.get</code> (ou <code>path.getFileSystem(conf)</code>) choisit l'implémentation d'après l'URI : <code>hdfs://</code> → <code>DistributedFileSystem</code>, <code>file://</code> → système local, <code>s3a://</code>… Le même code fonctionne partout.</p>\n<p><code>fs.create(chemin, écraser, tampon, réplication, tailleBloc)</code> fixe la <strong>taille de bloc par fichier</strong> : on prend ici 1 Mo (le minimum accepté par le NameNode) pour obtenir plusieurs blocs avec un petit fichier.</p>\n</div>"
+          }
+        ]
+      },
+      "dateStarted": "2026-11-23 09:00:00.000",
+      "dateFinished": "2026-11-23 09:00:00.000"
+    },
+    {
+      "title": "1.1 DepotHdfs.java",
+      "text": "%sh\nmkdir -p /tmp/hdd/tp6/src/fr/orsys/hdd/tp6\ncat > /tmp/hdd/tp6/src/fr/orsys/hdd/tp6/DepotHdfs.java <<'EOF'\npackage fr.orsys.hdd.tp6;\n\nimport java.io.BufferedReader;\nimport java.io.File;\nimport java.io.FileInputStream;\nimport java.io.InputStream;\nimport java.io.InputStreamReader;\nimport java.nio.charset.StandardCharsets;\nimport java.util.Arrays;\n\nimport org.apache.hadoop.conf.Configuration;\nimport org.apache.hadoop.fs.FSDataInputStream;\nimport org.apache.hadoop.fs.FSDataOutputStream;\nimport org.apache.hadoop.fs.FileChecksum;\nimport org.apache.hadoop.fs.FileStatus;\nimport org.apache.hadoop.fs.FileSystem;\nimport org.apache.hadoop.fs.Path;\nimport org.apache.hadoop.io.IOUtils;\nimport org.apache.hadoop.util.StringUtils;\n\n/**\n * TP6, étape 1 — écrire dans HDFS avec l'API FileSystem.\n *\n *   hadoop jar tp6.jar fr.orsys.hdd.tp6.DepotHdfs <répertoire local> <répertoire HDFS>\n *\n *  1. copie les fichiers .csv du répertoire local dans <HDFS>/brut (copyFromLocalFile) ;\n *  2. écrit leur concaténation dans <HDFS>/gros/clients_concat.csv avec des blocs de 1 Mo\n *     (fs.create avec taille de bloc explicite) : le fichier est découpé en plusieurs blocs ;\n *  3. écrit un manifeste (nom;taille;somme de contrôle) avec un FSDataOutputStream ;\n *  4. relit le manifeste avec un FSDataInputStream.\n */\npublic class DepotHdfs {\n\n  static final long BLOC_1_MO = 1024L * 1024L;     // minimum accepté par le NameNode (dfs.namenode.fs-limits.min-block-size)\n\n  public static void main(String[] args) throws Exception {\n    if (args.length != 2) {\n      System.err.println(\"Usage : DepotHdfs <repertoire local> <repertoire HDFS>\");\n      System.exit(2);\n    }\n    File local = new File(args[0]);\n    File[] csv = local.listFiles((d, n) -> n.endsWith(\".csv\"));\n    if (csv == null || csv.length == 0) {\n      System.err.println(\"Aucun fichier .csv dans \" + local);\n      System.exit(1);\n    }\n    Arrays.sort(csv);\n\n    Configuration conf = new Configuration();          // lit core-site.xml et hdfs-site.xml (HADOOP_CONF_DIR)\n    Path racine = new Path(args[1]);\n    try (FileSystem fs = racine.getFileSystem(conf)) {\n      System.out.println(\"Systeme de fichiers : \" + fs.getUri() + \" (\" + fs.getClass().getSimpleName() + \")\");\n\n      // 1. copie depuis le système de fichiers local\n      Path brut = new Path(racine, \"brut\");\n      fs.mkdirs(brut);\n      for (File f : csv) {\n        // TODO 1 : copier le fichier local f dans le répertoire HDFS « brut » (même nom)\n        //          fs.copyFromLocalFile(supprimerSource, écraser, source, destination)\n      }\n\n      // 2. un fichier en plusieurs blocs : taille de bloc choisie à la création\n      Path gros = new Path(racine, \"gros/clients_concat.csv\");\n      short replication = fs.getDefaultReplication(gros);\n      long octets = 0;\n      // TODO 2 : ouvrir le fichier « gros » en écriture avec une taille de bloc de 1 Mo\n      //          fs.create(chemin, écraser, tailleTampon, réplication, tailleBloc)\n      try (FSDataOutputStream out = null) {\n        for (File f : csv) {\n          try (InputStream in = new FileInputStream(f)) {\n            IOUtils.copyBytes(in, out, 4096, false);\n          }\n          octets += f.length();\n        }\n      }\n\n      // 3. manifeste : une ligne par fichier copié\n      Path manifeste = new Path(racine, \"MANIFESTE.txt\");\n      try (FSDataOutputStream out = fs.create(manifeste, true)) {\n        for (FileStatus st : fs.listStatus(brut)) {\n          FileChecksum ck = fs.getFileChecksum(st.getPath());\n          String somme = ck == null ? \"-\" : ck.getAlgorithmName() + \":\" + StringUtils.byteToHexString(ck.getBytes()).substring(0, 16);\n          out.write((st.getPath().getName() + \";\" + st.getLen() + \";\" + somme + \"\\n\").getBytes(StandardCharsets.UTF_8));\n        }\n      }\n\n      // 4. relecture\n      System.out.println(\"--- \" + manifeste);\n      try (FSDataInputStream in = fs.open(manifeste);\n           BufferedReader r = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8))) {\n        String ligne;\n        while ((ligne = r.readLine()) != null) {\n          System.out.println(\"  \" + ligne);\n        }\n      }\n      System.out.printf(\"HDD_DEPOT fichiers=%d octets=%d gros=%s taille_bloc=%d%n\",\n          csv.length, octets, gros, fs.getFileStatus(gros).getBlockSize());\n    }\n  }\n}\nEOF\necho \"écrit : /tmp/hdd/tp6/src/fr/orsys/hdd/tp6/DepotHdfs.java\"",
+      "user": "anonymous",
+      "dateUpdated": "2026-11-23 09:00:00.000",
+      "progress": 0,
+      "config": {
+        "tableHide": false,
+        "editorSetting": {
+          "language": "sh",
+          "editOnDblClick": false,
+          "completionKey": "TAB",
+          "completionSupport": true
+        },
+        "colWidth": 12.0,
+        "editorMode": "ace/mode/sh",
+        "fontSize": 9.0,
+        "editorHide": false,
+        "title": true,
+        "results": {},
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1795824000004_833382894",
+      "id": "20261123-090004_833382894",
+      "dateCreated": "2026-11-23 09:00:00.000",
+      "status": "READY"
+    },
+    {
+      "title": "1.2 InspecteurHdfs.java (utilisé à l'étape 2)",
+      "text": "%sh\nmkdir -p /tmp/hdd/tp6/src/fr/orsys/hdd/tp6\ncat > /tmp/hdd/tp6/src/fr/orsys/hdd/tp6/InspecteurHdfs.java <<'EOF'\npackage fr.orsys.hdd.tp6;\n\nimport java.text.SimpleDateFormat;\nimport java.util.Date;\n\nimport org.apache.hadoop.conf.Configuration;\nimport org.apache.hadoop.fs.BlockLocation;\nimport org.apache.hadoop.fs.ContentSummary;\nimport org.apache.hadoop.fs.FileStatus;\nimport org.apache.hadoop.fs.FileSystem;\nimport org.apache.hadoop.fs.LocatedFileStatus;\nimport org.apache.hadoop.fs.Path;\nimport org.apache.hadoop.fs.RemoteIterator;\n\n/**\n * TP6, étape 2 — lire les métadonnées : FileStatus, BlockLocation, ContentSummary, globStatus.\n *\n *   hadoop jar tp6.jar fr.orsys.hdd.tp6.InspecteurHdfs <répertoire HDFS> [motif glob]\n *\n *  - parcours récursif paresseux (listFiles) : chaque LocatedFileStatus porte déjà ses blocs ;\n *  - détail des blocs d'un fichier (getFileBlockLocations) : décalage, longueur, hôtes ;\n *  - résumé de l'arborescence (getContentSummary) : nombre de fichiers, volume, quotas ;\n *  - filtrage par motif (globStatus) : * ? [abc] {a,b} comme dans le shell.\n */\npublic class InspecteurHdfs {\n\n  public static void main(String[] args) throws Exception {\n    if (args.length < 1) {\n      System.err.println(\"Usage : InspecteurHdfs <repertoire HDFS> [motif glob]\");\n      System.exit(2);\n    }\n    Path racine = new Path(args[0]);\n    SimpleDateFormat date = new SimpleDateFormat(\"yyyy-MM-dd HH:mm\");\n    try (FileSystem fs = racine.getFileSystem(new Configuration())) {\n\n      System.out.println(\"=== Parcours recursif (listFiles) de \" + racine);\n      int maxBlocs = 0;\n      Path plusDecoupe = null;\n      RemoteIterator<LocatedFileStatus> it = fs.listFiles(racine, true);\n      while (it.hasNext()) {\n        LocatedFileStatus st = it.next();\n        System.out.printf(\"  %-45s %10d o  repl=%d  bloc=%3d Mo  %s %s:%s  %s  blocs=%d%n\",\n            st.getPath().toUri().getPath(), st.getLen(), st.getReplication(),\n            st.getBlockSize() / (1024 * 1024), st.getPermission(), st.getOwner(), st.getGroup(),\n            date.format(new Date(st.getModificationTime())), st.getBlockLocations().length);\n        if (st.getBlockLocations().length > maxBlocs) {\n          maxBlocs = st.getBlockLocations().length;\n          plusDecoupe = st.getPath();\n        }\n      }\n\n      if (plusDecoupe != null) {\n        System.out.println(\"=== Blocs de \" + plusDecoupe.toUri().getPath() + \" (getFileBlockLocations)\");\n        FileStatus st = fs.getFileStatus(plusDecoupe);\n        // TODO 1 : obtenir les emplacements des blocs du fichier, du début à la fin\n        BlockLocation[] blocs = new BlockLocation[0];\n        for (BlockLocation b : blocs) {\n          System.out.printf(\"  decalage=%9d  longueur=%8d  hotes=%s%n\",\n              b.getOffset(), b.getLength(), String.join(\",\", b.getHosts()));\n        }\n        System.out.printf(\"HDD_BLOCS fichier=%s nb_blocs=%d%n\", plusDecoupe.getName(), blocs.length);\n      }\n\n      // TODO 2 : obtenir le résumé (nombre de fichiers, volume, quotas) de l'arborescence\n      ContentSummary cs = null;\n      System.out.println(\"=== Resume (getContentSummary) de \" + racine);\n      System.out.printf(\"  fichiers=%d  repertoires=%d  octets=%d  espace_consomme=%d  quota_noms=%d  quota_espace=%d%n\",\n          cs.getFileCount(), cs.getDirectoryCount(), cs.getLength(), cs.getSpaceConsumed(),\n          cs.getQuota(), cs.getSpaceQuota());\n      System.out.printf(\"HDD_RESUME fichiers=%d repertoires=%d octets=%d%n\",\n          cs.getFileCount(), cs.getDirectoryCount(), cs.getLength());\n\n      if (args.length > 1) {\n        System.out.println(\"=== Motif (globStatus) \" + args[1]);\n        // TODO 3 : lister les fichiers qui correspondent au motif args[1]\n        FileStatus[] trouves = null;\n        int n = trouves == null ? 0 : trouves.length;\n        if (trouves != null) {\n          for (FileStatus f : trouves) {\n            System.out.printf(\"  %-45s %10d o%n\", f.getPath().toUri().getPath(), f.getLen());\n          }\n        }\n        System.out.printf(\"HDD_GLOB motif=%s trouves=%d%n\", args[1], n);\n      }\n    }\n  }\n}\nEOF\necho \"écrit : /tmp/hdd/tp6/src/fr/orsys/hdd/tp6/InspecteurHdfs.java\"",
+      "user": "anonymous",
+      "dateUpdated": "2026-11-23 09:00:00.000",
+      "progress": 0,
+      "config": {
+        "tableHide": false,
+        "editorSetting": {
+          "language": "sh",
+          "editOnDblClick": false,
+          "completionKey": "TAB",
+          "completionSupport": true
+        },
+        "colWidth": 12.0,
+        "editorMode": "ace/mode/sh",
+        "fontSize": 9.0,
+        "editorHide": false,
+        "title": true,
+        "results": {},
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1795824000005_394381898",
+      "id": "20261123-090005_394381898",
+      "dateCreated": "2026-11-23 09:00:00.000",
+      "status": "READY"
+    },
+    {
+      "title": "1.3 DroitsHdfs.java (utilisé à l'étape 3)",
+      "text": "%sh\nmkdir -p /tmp/hdd/tp6/src/fr/orsys/hdd/tp6\ncat > /tmp/hdd/tp6/src/fr/orsys/hdd/tp6/DroitsHdfs.java <<'EOF'\npackage fr.orsys.hdd.tp6;\n\nimport java.io.BufferedReader;\nimport java.io.InputStreamReader;\nimport java.nio.charset.StandardCharsets;\nimport java.security.PrivilegedExceptionAction;\nimport java.util.List;\n\nimport org.apache.hadoop.conf.Configuration;\nimport org.apache.hadoop.fs.FSDataOutputStream;\nimport org.apache.hadoop.fs.FileSystem;\nimport org.apache.hadoop.fs.Path;\nimport org.apache.hadoop.fs.permission.AclEntry;\nimport org.apache.hadoop.fs.permission.AclEntryScope;\nimport org.apache.hadoop.fs.permission.AclEntryType;\nimport org.apache.hadoop.fs.permission.AclStatus;\nimport org.apache.hadoop.fs.permission.FsAction;\nimport org.apache.hadoop.fs.permission.FsPermission;\nimport org.apache.hadoop.security.UserGroupInformation;\n\n/**\n * TP6, étape 3 — droits POSIX et ACL par programme, puis contrôle d'accès « sous l'identité de ».\n *\n *   HADOOP_USER_NAME=hadoop hadoop jar tp6.jar fr.orsys.hdd.tp6.DroitsHdfs <répertoire HDFS>\n *\n * (setOwner est réservé au superutilisateur : on lance le programme en tant que « hadoop ».)\n *  1. crée <rep>/protege (750, crm_admin:crm) et un fichier rapport.csv (640) ;\n *  2. ajoute des ACL : groupe marketing en lecture, plus une ACL par défaut (héritée) ;\n *  3. tente de lister et de lire en tant que crm_admin, bob (marketing) et eve (stagiaires)\n *     avec UserGroupInformation.createRemoteUser(...).doAs(...).\n * Authentification « simple » : le NameNode croit le nom annoncé. Avec Kerberos, doAs exige\n * un utilisateur proxy autorisé (hadoop.proxyuser.*) : c'est ce que fait Hue.\n */\npublic class DroitsHdfs {\n\n  static AclEntry acl(AclEntryScope portee, AclEntryType type, String nom, FsAction droits) {\n    return new AclEntry.Builder().setScope(portee).setType(type).setName(nom).setPermission(droits).build();\n  }\n\n  public static void main(String[] args) throws Exception {\n    if (args.length != 1) {\n      System.err.println(\"Usage : DroitsHdfs <repertoire HDFS>\");\n      System.exit(2);\n    }\n    Configuration conf = new Configuration();\n    Path protege = new Path(args[0], \"protege\");\n    Path rapport = new Path(protege, \"rapport.csv\");\n    System.out.println(\"Identite courante : \" + UserGroupInformation.getCurrentUser().getShortUserName());\n\n    try (FileSystem fs = protege.getFileSystem(conf)) {\n      // 1. création, propriétaire, droits POSIX\n      fs.mkdirs(protege);\n      try (FSDataOutputStream out = fs.create(rapport, true)) {\n        out.write(\"ville;ca\\nLYON;8811201.37\\n\".getBytes(StandardCharsets.UTF_8));\n      }\n      fs.setOwner(protege, \"crm_admin\", \"crm\");\n      fs.setOwner(rapport, \"crm_admin\", \"crm\");\n      fs.setPermission(protege, new FsPermission((short) 0750));\n      fs.setPermission(rapport, new FsPermission((short) 0640));\n\n      // 2. ACL : exception nommée pour le groupe marketing (+ ACL par défaut, héritée par les créations)\n      // TODO 1 : sur le répertoire, ajouter deux entrées d'ACL pour le groupe marketing (r-x) :\n      //          une en portée ACCESS, une en portée DEFAULT (héritée par les créations)\n      //          fs.modifyAclEntries(chemin, List.of(acl(...), acl(...)))\n      fs.modifyAclEntries(rapport, List.of(\n          acl(AclEntryScope.ACCESS, AclEntryType.GROUP, \"marketing\", FsAction.READ)));\n\n      AclStatus st = fs.getAclStatus(protege);\n      System.out.println(\"--- \" + protege + \"  proprietaire=\" + st.getOwner() + \":\" + st.getGroup()\n          + \"  droits=\" + fs.getFileStatus(protege).getPermission());\n      for (AclEntry e : st.getEntries()) {\n        System.out.println(\"  acl \" + e);\n      }\n    }\n\n    // 3. contrôle d'accès sous trois identités\n    StringBuilder bilan = new StringBuilder(\"HDD_ACCES\");\n    for (String utilisateur : new String[] {\"crm_admin\", \"bob\", \"eve\"}) {\n      UserGroupInformation ugi = UserGroupInformation.createRemoteUser(utilisateur);\n      String resultat;\n      try {\n        // TODO 2 : exécuter le bloc suivant SOUS L'IDENTITÉ de « ugi »\n        //          resultat = ugi.doAs((PrivilegedExceptionAction<String>) () -> { ... });\n        resultat = ((PrivilegedExceptionAction<String>) () -> {\n          // newInstance : une instance propre à cet utilisateur (FileSystem.get la mettrait en cache)\n          try (FileSystem fsu = FileSystem.newInstance(protege.toUri(), conf);\n               BufferedReader r = new BufferedReader(new InputStreamReader(fsu.open(rapport), StandardCharsets.UTF_8))) {\n            int n = fsu.listStatus(protege).length;\n            return \"OK (\" + n + \" fichier, 1re ligne : \" + r.readLine() + \")\";\n          }\n        }).run();\n        bilan.append(' ').append(utilisateur).append(\"=OK\");\n      } catch (org.apache.hadoop.security.AccessControlException e) {\n        resultat = \"REFUSE (\" + e.getMessage().split(\"\\n\")[0].replaceAll(\"^.*Permission denied\", \"Permission denied\") + \")\";\n        bilan.append(' ').append(utilisateur).append(\"=REFUSE\");\n      }\n      System.out.printf(\"  %-10s %s%n\", utilisateur, resultat);\n    }\n    System.out.println(bilan);\n  }\n}\nEOF\necho \"écrit : /tmp/hdd/tp6/src/fr/orsys/hdd/tp6/DroitsHdfs.java\"",
+      "user": "anonymous",
+      "dateUpdated": "2026-11-23 09:00:00.000",
+      "progress": 0,
+      "config": {
+        "tableHide": false,
+        "editorSetting": {
+          "language": "sh",
+          "editOnDblClick": false,
+          "completionKey": "TAB",
+          "completionSupport": true
+        },
+        "colWidth": 12.0,
+        "editorMode": "ace/mode/sh",
+        "fontSize": 9.0,
+        "editorHide": false,
+        "title": true,
+        "results": {},
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1795824000006_608252194",
+      "id": "20261123-090006_608252194",
+      "dateCreated": "2026-11-23 09:00:00.000",
+      "status": "READY"
+    },
+    {
+      "title": "1.4 Compiler (classpath : hadoop classpath)",
+      "text": "%sh\ncd /tmp/hdd/tp6\nrm -rf classes && mkdir -p classes\n/opt/jdk17/bin/javac --release 17 -encoding UTF-8 -cp \"$(hadoop classpath)\" -d classes $(find src -name '*.java') \\\n  && /opt/jdk17/bin/jar cf tp6.jar -C classes . && echo \"OK : $(ls -l tp6.jar)\" ",
+      "user": "anonymous",
+      "dateUpdated": "2026-11-23 09:00:00.000",
+      "progress": 0,
+      "config": {
+        "tableHide": false,
+        "editorSetting": {
+          "language": "sh",
+          "editOnDblClick": false,
+          "completionKey": "TAB",
+          "completionSupport": true
+        },
+        "colWidth": 12.0,
+        "editorMode": "ace/mode/sh",
+        "fontSize": 9.0,
+        "editorHide": false,
+        "title": true,
+        "results": {},
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1795824000007_288692067",
+      "id": "20261123-090007_288692067",
+      "dateCreated": "2026-11-23 09:00:00.000",
+      "status": "READY"
+    },
+    {
+      "title": "1.5 Exécuter le dépôt",
+      "text": "%sh\nhadoop jar /tmp/hdd/tp6/tp6.jar fr.orsys.hdd.tp6.DepotHdfs /opt/data/hdd/clients /data/tp6 2>&1 | grep -vE 'WARN|SLF4J|^\\s*$' | tee /tmp/hdd/tp6/depot.txt\necho \"--- vu par le shell\"\nhdfs dfs -ls -R /data/tp6",
+      "user": "anonymous",
+      "dateUpdated": "2026-11-23 09:00:00.000",
+      "progress": 0,
+      "config": {
+        "tableHide": false,
+        "editorSetting": {
+          "language": "sh",
+          "editOnDblClick": false,
+          "completionKey": "TAB",
+          "completionSupport": true
+        },
+        "colWidth": 12.0,
+        "editorMode": "ace/mode/sh",
+        "fontSize": 9.0,
+        "editorHide": false,
+        "title": true,
+        "results": {},
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1795824000008_131347964",
+      "id": "20261123-090008_131347964",
+      "dateCreated": "2026-11-23 09:00:00.000",
+      "status": "READY"
+    },
+    {
+      "title": "1.6 Les blocs vus par fsck",
+      "text": "%sh\n# le NameNode connaît les blocs et leurs DataNodes (fsck : superutilisateur)\nHADOOP_USER_NAME=hadoop hdfs fsck /data/tp6/gros/clients_concat.csv -files -blocks -locations | grep -E 'clients_concat|blk_|Total blocks'",
+      "user": "anonymous",
+      "dateUpdated": "2026-11-23 09:00:00.000",
+      "progress": 0,
+      "config": {
+        "tableHide": false,
+        "editorSetting": {
+          "language": "sh",
+          "editOnDblClick": false,
+          "completionKey": "TAB",
+          "completionSupport": true
+        },
+        "colWidth": 12.0,
+        "editorMode": "ace/mode/sh",
+        "fontSize": 9.0,
+        "editorHide": false,
+        "title": true,
+        "results": {},
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1795824000009_487059179",
+      "id": "20261123-090009_487059179",
+      "dateCreated": "2026-11-23 09:00:00.000",
+      "status": "READY"
+    },
+    {
+      "title": "Étape 2",
+      "text": "%md\n### Étape 2 — Inspecter : métadonnées, blocs, résumé, motifs\n\n* `listFiles(racine, true)` renvoie un **itérateur paresseux** de `LocatedFileStatus` : adapté aux très grandes arborescences, et chaque entrée porte déjà ses blocs ;\n* `getFileBlockLocations` : décalage, longueur et hôtes de chaque bloc — c'est ce qu'utilisent `InputFormat` et YARN pour la **localité** ;\n* `getContentSummary` : l'équivalent de `hdfs dfs -count -q` ;\n* `globStatus` : motifs `*`, `?`, `[abc]`, `{a,b}` comme dans le shell.",
+      "user": "anonymous",
+      "dateUpdated": "2026-11-23 09:00:00.000",
+      "progress": 0,
+      "config": {
+        "tableHide": false,
+        "editorSetting": {
+          "language": "markdown",
+          "editOnDblClick": true,
+          "completionKey": "TAB",
+          "completionSupport": false
+        },
+        "colWidth": 12.0,
+        "editorMode": "ace/mode/markdown",
+        "fontSize": 9.0,
+        "editorHide": true,
+        "title": true,
+        "results": {},
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1795824000010_670717256",
+      "id": "20261123-090010_670717256",
+      "dateCreated": "2026-11-23 09:00:00.000",
+      "status": "FINISHED",
+      "results": {
+        "code": "SUCCESS",
+        "msg": [
+          {
+            "type": "HTML",
+            "data": "<div class=\"markdown-body\">\n<h3>Étape 2 — Inspecter : métadonnées, blocs, résumé, motifs</h3>\n<ul>\n<li><code>listFiles(racine, true)</code> renvoie un <strong>itérateur paresseux</strong> de <code>LocatedFileStatus</code> : adapté aux très grandes arborescences, et chaque entrée porte déjà ses blocs ;</li>\n<li><code>getFileBlockLocations</code> : décalage, longueur et hôtes de chaque bloc — c'est ce qu'utilisent <code>InputFormat</code> et YARN pour la <strong>localité</strong> ;</li>\n<li><code>getContentSummary</code> : l'équivalent de <code>hdfs dfs -count -q</code> ;</li>\n<li><code>globStatus</code> : motifs <code>*</code>, <code>?</code>, <code>[abc]</code>, <code>{a,b}</code> comme dans le shell.</li>\n</ul>\n</div>"
+          }
+        ]
+      },
+      "dateStarted": "2026-11-23 09:00:00.000",
+      "dateFinished": "2026-11-23 09:00:00.000"
+    },
+    {
+      "title": "2.1 Exécuter l'inspecteur",
+      "text": "%sh\nhadoop jar /tmp/hdd/tp6/tp6.jar fr.orsys.hdd.tp6.InspecteurHdfs /data/tp6 '/data/tp6/brut/{crm,web}_*.csv' 2>&1 | grep -vE 'WARN|SLF4J|^\\s*$' | tee /tmp/hdd/tp6/inspecteur.txt\necho \"--- comparaison avec le shell\"\nhdfs dfs -count -q -h /data/tp6\nhdfs dfs -ls '/data/tp6/brut/{crm,web}_*.csv'",
+      "user": "anonymous",
+      "dateUpdated": "2026-11-23 09:00:00.000",
+      "progress": 0,
+      "config": {
+        "tableHide": false,
+        "editorSetting": {
+          "language": "sh",
+          "editOnDblClick": false,
+          "completionKey": "TAB",
+          "completionSupport": true
+        },
+        "colWidth": 12.0,
+        "editorMode": "ace/mode/sh",
+        "fontSize": 9.0,
+        "editorHide": false,
+        "title": true,
+        "results": {},
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1795824000011_407381592",
+      "id": "20261123-090011_407381592",
+      "dateCreated": "2026-11-23 09:00:00.000",
+      "status": "READY"
+    },
+    {
+      "title": "Étape 3",
+      "text": "%md\n### Étape 3 — Droits, ACL et identité\n\n`DroitsHdfs` crée `protege/` (750, `crm_admin:crm`), y écrit `rapport.csv` (640), ajoute une **ACL** pour le groupe `marketing`, puis tente de lire en tant que `crm_admin`, `bob` (groupe `marketing`) et `eve` (groupe `stagiaires`).\n\n`setOwner` est réservé au superutilisateur : on lance donc le programme sous l'identité `hadoop`. En authentification *simple*, `UserGroupInformation.createRemoteUser(\"bob\").doAs(...)` suffit à parler au NameNode « en tant que bob » : avec Kerberos, il faudrait être un utilisateur *proxy* autorisé (comme Hue).",
+      "user": "anonymous",
+      "dateUpdated": "2026-11-23 09:00:00.000",
+      "progress": 0,
+      "config": {
+        "tableHide": false,
+        "editorSetting": {
+          "language": "markdown",
+          "editOnDblClick": true,
+          "completionKey": "TAB",
+          "completionSupport": false
+        },
+        "colWidth": 12.0,
+        "editorMode": "ace/mode/markdown",
+        "fontSize": 9.0,
+        "editorHide": true,
+        "title": true,
+        "results": {},
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1795824000012_798101469",
+      "id": "20261123-090012_798101469",
+      "dateCreated": "2026-11-23 09:00:00.000",
+      "status": "FINISHED",
+      "results": {
+        "code": "SUCCESS",
+        "msg": [
+          {
+            "type": "HTML",
+            "data": "<div class=\"markdown-body\">\n<h3>Étape 3 — Droits, ACL et identité</h3>\n<p><code>DroitsHdfs</code> crée <code>protege/</code> (750, <code>crm_admin:crm</code>), y écrit <code>rapport.csv</code> (640), ajoute une <strong>ACL</strong> pour le groupe <code>marketing</code>, puis tente de lire en tant que <code>crm_admin</code>, <code>bob</code> (groupe <code>marketing</code>) et <code>eve</code> (groupe <code>stagiaires</code>).</p>\n<p><code>setOwner</code> est réservé au superutilisateur : on lance donc le programme sous l'identité <code>hadoop</code>. En authentification <em>simple</em>, <code>UserGroupInformation.createRemoteUser(\"bob\").doAs(...)</code> suffit à parler au NameNode « en tant que bob » : avec Kerberos, il faudrait être un utilisateur <em>proxy</em> autorisé (comme Hue).</p>\n</div>"
+          }
+        ]
+      },
+      "dateStarted": "2026-11-23 09:00:00.000",
+      "dateFinished": "2026-11-23 09:00:00.000"
+    },
+    {
+      "title": "3.1 Exécuter (en tant que hadoop)",
+      "text": "%sh\nHADOOP_USER_NAME=hadoop hadoop jar /tmp/hdd/tp6/tp6.jar fr.orsys.hdd.tp6.DroitsHdfs /data/tp6 2>&1 | grep -vE 'WARN|SLF4J|^\\s*$' | tee /tmp/hdd/tp6/droits.txt\necho \"--- vu par le shell\"\nhdfs dfs -getfacl /data/tp6/protege\nfor u in bob eve; do printf \"%-4s : \" $u; HADOOP_USER_NAME=$u hdfs dfs -cat /data/tp6/protege/rapport.csv 2>&1 | head -1; done",
+      "user": "anonymous",
+      "dateUpdated": "2026-11-23 09:00:00.000",
+      "progress": 0,
+      "config": {
+        "tableHide": false,
+        "editorSetting": {
+          "language": "sh",
+          "editOnDblClick": false,
+          "completionKey": "TAB",
+          "completionSupport": true
+        },
+        "colWidth": 12.0,
+        "editorMode": "ace/mode/sh",
+        "fontSize": 9.0,
+        "editorHide": false,
+        "title": true,
+        "results": {},
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1795824000013_60178283",
+      "id": "20261123-090013_060178283",
+      "dateCreated": "2026-11-23 09:00:00.000",
+      "status": "READY"
+    },
+    {
+      "title": "Questions",
+      "text": "%md\n**Questions**\n\n1. Pourquoi `listFiles` est-il préférable à `listStatus` récursif « à la main » sur des millions de fichiers ?\n2. Le fichier concaténé fait environ 2,3 Mo : combien de blocs, et que vaut le dernier ?\n3. Quelle est la différence entre `getLen()` et `getSpaceConsumed()` dans un cluster en réplication 3 ?\n4. Pourquoi faut-il `FileSystem.newInstance` (et non `FileSystem.get`) dans le `doAs` ?\n5. Que changerait Kerberos pour `DroitsHdfs` ?",
+      "user": "anonymous",
+      "dateUpdated": "2026-11-23 09:00:00.000",
+      "progress": 0,
+      "config": {
+        "tableHide": false,
+        "editorSetting": {
+          "language": "markdown",
+          "editOnDblClick": true,
+          "completionKey": "TAB",
+          "completionSupport": false
+        },
+        "colWidth": 12.0,
+        "editorMode": "ace/mode/markdown",
+        "fontSize": 9.0,
+        "editorHide": true,
+        "title": true,
+        "results": {},
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1795824000014_656856857",
+      "id": "20261123-090014_656856857",
+      "dateCreated": "2026-11-23 09:00:00.000",
+      "status": "FINISHED",
+      "results": {
+        "code": "SUCCESS",
+        "msg": [
+          {
+            "type": "HTML",
+            "data": "<div class=\"markdown-body\">\n<p><strong>Questions</strong></p>\n<ol>\n<li>Pourquoi <code>listFiles</code> est-il préférable à <code>listStatus</code> récursif « à la main » sur des millions de fichiers ?</li>\n<li>Le fichier concaténé fait environ 2,3 Mo : combien de blocs, et que vaut le dernier ?</li>\n<li>Quelle est la différence entre <code>getLen()</code> et <code>getSpaceConsumed()</code> dans un cluster en réplication 3 ?</li>\n<li>Pourquoi faut-il <code>FileSystem.newInstance</code> (et non <code>FileSystem.get</code>) dans le <code>doAs</code> ?</li>\n<li>Que changerait Kerberos pour <code>DroitsHdfs</code> ?</li>\n</ol>\n</div>"
+          }
+        ]
+      },
+      "dateStarted": "2026-11-23 09:00:00.000",
+      "dateFinished": "2026-11-23 09:00:00.000"
+    },
+    {
+      "title": "Contrôle",
+      "text": "%md\n### Contrôle des critères de réussite",
+      "user": "anonymous",
+      "dateUpdated": "2026-11-23 09:00:00.000",
+      "progress": 0,
+      "config": {
+        "tableHide": false,
+        "editorSetting": {
+          "language": "markdown",
+          "editOnDblClick": true,
+          "completionKey": "TAB",
+          "completionSupport": false
+        },
+        "colWidth": 12.0,
+        "editorMode": "ace/mode/markdown",
+        "fontSize": 9.0,
+        "editorHide": true,
+        "title": true,
+        "results": {},
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1795824000015_822340978",
+      "id": "20261123-090015_822340978",
+      "dateCreated": "2026-11-23 09:00:00.000",
+      "status": "FINISHED",
+      "results": {
+        "code": "SUCCESS",
+        "msg": [
+          {
+            "type": "HTML",
+            "data": "<div class=\"markdown-body\">\n<h3>Contrôle des critères de réussite</h3>\n</div>"
+          }
+        ]
+      },
+      "dateStarted": "2026-11-23 09:00:00.000",
+      "dateFinished": "2026-11-23 09:00:00.000"
+    },
+    {
+      "title": "Contrôle automatique",
+      "text": "%sh\nok () { printf \"  [ OK ] %s\\n\" \"$1\"; }; ko () { printf \"  [ KO ] %s\\n\" \"$1\"; }\nn=$(hdfs dfs -ls /data/tp6/brut 2>/dev/null | grep -c '\\.csv$')\n[ \"$n\" = 3 ] && ok \"3 fichiers copiés dans /data/tp6/brut\" || ko \"fichiers copiés : $n (étape 1)\"\nhdfs dfs -cat /data/tp6/MANIFESTE.txt 2>/dev/null | grep -q 'crm_2026-11.csv;1225877;' && ok \"manifeste écrit et relisible\" || ko \"manifeste (étape 1)\"\nb=$(grep -o 'nb_blocs=[0-9]*' /tmp/hdd/tp6/inspecteur.txt 2>/dev/null | cut -d= -f2)\n[ \"$b\" = 3 ] && ok \"fichier concaténé : 3 blocs de 1 Mo\" || ko \"nombre de blocs : '$b' (3 attendus, étapes 1 et 2)\"\ngrep -q 'trouves=2' /tmp/hdd/tp6/inspecteur.txt 2>/dev/null && ok \"globStatus : 2 fichiers pour le motif {crm,web}_*\" || ko \"globStatus (étape 2)\"\ngrep -q 'HDD_ACCES crm_admin=OK bob=OK eve=REFUSE' /tmp/hdd/tp6/droits.txt 2>/dev/null && ok \"crm_admin et bob lisent, eve est refusée\" || ko \"droits et ACL (étape 3) : $(grep HDD_ACCES /tmp/hdd/tp6/droits.txt 2>/dev/null)\"",
+      "user": "anonymous",
+      "dateUpdated": "2026-11-23 09:00:00.000",
+      "progress": 0,
+      "config": {
+        "tableHide": false,
+        "editorSetting": {
+          "language": "sh",
+          "editOnDblClick": false,
+          "completionKey": "TAB",
+          "completionSupport": true
+        },
+        "colWidth": 12.0,
+        "editorMode": "ace/mode/sh",
+        "fontSize": 9.0,
+        "editorHide": false,
+        "title": true,
+        "results": {},
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1795824000016_163007983",
+      "id": "20261123-090016_163007983",
+      "dateCreated": "2026-11-23 09:00:00.000",
+      "status": "READY"
+    }
+  ],
+  "name": "TP6 - Optionnel - API HDFS Java",
+  "id": "2HDD6ENOX",
+  "defaultInterpreterGroup": "spark",
+  "version": "0.12.1",
+  "noteParams": {},
+  "noteForms": {},
+  "angularObjects": {},
+  "config": {
+    "isZeppelinNotebookCronEnable": false,
+    "looknfeel": "default",
+    "personalizedMode": "false"
+  },
+  "info": {},
+  "path": "/HDD/1 - Enonces/TP6 - Optionnel - API HDFS Java"
+}

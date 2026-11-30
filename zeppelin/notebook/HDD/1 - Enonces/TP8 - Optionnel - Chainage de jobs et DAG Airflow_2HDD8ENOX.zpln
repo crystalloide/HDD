@@ -1,0 +1,662 @@
+{
+  "paragraphs": [
+    {
+      "title": "Présentation du TP",
+      "text": "%md\n## TP8 (optionnel) — Chaîner des traitements : JobControl, puis DAG Apache Airflow\n\n**Objectif** : transformer les trois jobs du TP1 (collecte → clients par ville, CA par ville) en une **chaîne fiable** : dépendances explicites, exécution parallèle de ce qui peut l'être, et **idempotence** (relancer ne refait pas ce qui est déjà validé).\n\nProgramme HDD : *graphe des tâches à base de MapReduce*. Support : chapitre 3 (graphe de jobs, JobControl, orchestration Airflow). Durée indicative : 45 min, en autonomie.\n\n```\n                      +--> clients_par_ville --+\n   collecte (map) ----+                        +--> controle\n                      +--> ca_par_ville -------+\n```\n\n| Étape | Contenu |\n|---|---|\n| 1. JobControl | `ChaineReferentiel` : `ControlledJob`, `addDependingJob`, reprise sur `_SUCCESS` |\n| 2. Jouer l'ordonnanceur | `executer_etape.sh` : une étape = une commande idempotente |\n| 3. DAG Airflow 3 | `dags/referentiel_clients.py` : opérateurs, dépendances `>>`, reprises, une sortie par date |\n\n**Critères de réussite** : 1re exécution : 3 jobs `SUCCESS` (les deux agrégats en parallèle) ; 2e : tout `DEJA_FAIT` ; après suppression d'un `_SUCCESS`, seule l'étape concernée est refaite ; le DAG a la structure attendue.\n\nLe lab n'embarque pas Airflow (une plateforme de plus, plusieurs Go) : le DAG est écrit et vérifié ici ; ses tâches sont exactement les commandes de l'étape 2.",
+      "user": "anonymous",
+      "dateUpdated": "2026-11-23 09:00:00.000",
+      "progress": 0,
+      "config": {
+        "tableHide": false,
+        "editorSetting": {
+          "language": "markdown",
+          "editOnDblClick": true,
+          "completionKey": "TAB",
+          "completionSupport": false
+        },
+        "colWidth": 12.0,
+        "editorMode": "ace/mode/markdown",
+        "fontSize": 9.0,
+        "editorHide": true,
+        "title": true,
+        "results": {},
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1795824000001_516859623",
+      "id": "20261123-090001_516859623",
+      "dateCreated": "2026-11-23 09:00:00.000",
+      "status": "FINISHED",
+      "results": {
+        "code": "SUCCESS",
+        "msg": [
+          {
+            "type": "HTML",
+            "data": "<div class=\"markdown-body\">\n<h2>TP8 (optionnel) — Chaîner des traitements : JobControl, puis DAG Apache Airflow</h2>\n<p><strong>Objectif</strong> : transformer les trois jobs du TP1 (collecte → clients par ville, CA par ville) en une <strong>chaîne fiable</strong> : dépendances explicites, exécution parallèle de ce qui peut l'être, et <strong>idempotence</strong> (relancer ne refait pas ce qui est déjà validé).</p>\n<p>Programme HDD : <em>graphe des tâches à base de MapReduce</em>. Support : chapitre 3 (graphe de jobs, JobControl, orchestration Airflow). Durée indicative : 45 min, en autonomie.</p>\n<pre><code>                      +--&gt; clients_par_ville --+\n   collecte (map) ----+                        +--&gt; controle\n                      +--&gt; ca_par_ville -------+\n</code></pre>\n<table>\n<thead>\n<tr>\n<th>Étape</th>\n<th>Contenu</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>1. JobControl</td>\n<td><code>ChaineReferentiel</code> : <code>ControlledJob</code>, <code>addDependingJob</code>, reprise sur <code>_SUCCESS</code></td>\n</tr>\n<tr>\n<td>2. Jouer l'ordonnanceur</td>\n<td><code>executer_etape.sh</code> : une étape = une commande idempotente</td>\n</tr>\n<tr>\n<td>3. DAG Airflow 3</td>\n<td><code>dags/referentiel_clients.py</code> : opérateurs, dépendances <code>&gt;&gt;</code>, reprises, une sortie par date</td>\n</tr>\n</tbody>\n</table>\n<p><strong>Critères de réussite</strong> : 1re exécution : 3 jobs <code>SUCCESS</code> (les deux agrégats en parallèle) ; 2e : tout <code>DEJA_FAIT</code> ; après suppression d'un <code>_SUCCESS</code>, seule l'étape concernée est refaite ; le DAG a la structure attendue.</p>\n<p>Le lab n'embarque pas Airflow (une plateforme de plus, plusieurs Go) : le DAG est écrit et vérifié ici ; ses tâches sont exactement les commandes de l'étape 2.</p>\n</div>"
+          }
+        ]
+      },
+      "dateStarted": "2026-11-23 09:00:00.000",
+      "dateFinished": "2026-11-23 09:00:00.000"
+    },
+    {
+      "title": "0.1 Déposer les fichiers bruts",
+      "text": "%sh\nmkdir -p /tmp/hdd/tp8\nhdfs dfs -rm -r -f -skipTrash /data/tp8 > /dev/null 2>&1\nhdfs dfs -mkdir -p /data/tp8/brut && hdfs dfs -put -f /opt/data/hdd/clients/*.csv /data/tp8/brut/\nhdfs dfs -ls /data/tp8/brut",
+      "user": "anonymous",
+      "dateUpdated": "2026-11-23 09:00:00.000",
+      "progress": 0,
+      "config": {
+        "tableHide": false,
+        "editorSetting": {
+          "language": "sh",
+          "editOnDblClick": false,
+          "completionKey": "TAB",
+          "completionSupport": true
+        },
+        "colWidth": 12.0,
+        "editorMode": "ace/mode/sh",
+        "fontSize": 9.0,
+        "editorHide": false,
+        "title": true,
+        "results": {},
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1795824000002_324227962",
+      "id": "20261123-090002_324227962",
+      "dateCreated": "2026-11-23 09:00:00.000",
+      "status": "READY"
+    },
+    {
+      "title": "Étape 1",
+      "text": "%md\n### Étape 1 — Un graphe de jobs avec JobControl\n\n`ControlledJob` enveloppe un `Job` ; `addDependingJob` déclare qu'il attend un autre job ; `JobControl` (un `Runnable`) soumet chaque job dès que ses dépendances sont réussies — les deux agrégats partent donc **en même temps**. Si un job échoue, ceux qui en dépendent passent en `DEPENDENT_FAILED`.\n\nIdempotence : une étape dont la sortie contient `_SUCCESS` n'est pas relancée ; une sortie **sans** `_SUCCESS` (job interrompu) est effacée puis refaite.",
+      "user": "anonymous",
+      "dateUpdated": "2026-11-23 09:00:00.000",
+      "progress": 0,
+      "config": {
+        "tableHide": false,
+        "editorSetting": {
+          "language": "markdown",
+          "editOnDblClick": true,
+          "completionKey": "TAB",
+          "completionSupport": false
+        },
+        "colWidth": 12.0,
+        "editorMode": "ace/mode/markdown",
+        "fontSize": 9.0,
+        "editorHide": true,
+        "title": true,
+        "results": {},
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1795824000003_181351390",
+      "id": "20261123-090003_181351390",
+      "dateCreated": "2026-11-23 09:00:00.000",
+      "status": "FINISHED",
+      "results": {
+        "code": "SUCCESS",
+        "msg": [
+          {
+            "type": "HTML",
+            "data": "<div class=\"markdown-body\">\n<h3>Étape 1 — Un graphe de jobs avec JobControl</h3>\n<p><code>ControlledJob</code> enveloppe un <code>Job</code> ; <code>addDependingJob</code> déclare qu'il attend un autre job ; <code>JobControl</code> (un <code>Runnable</code>) soumet chaque job dès que ses dépendances sont réussies — les deux agrégats partent donc <strong>en même temps</strong>. Si un job échoue, ceux qui en dépendent passent en <code>DEPENDENT_FAILED</code>.</p>\n<p>Idempotence : une étape dont la sortie contient <code>_SUCCESS</code> n'est pas relancée ; une sortie <strong>sans</strong> <code>_SUCCESS</code> (job interrompu) est effacée puis refaite.</p>\n</div>"
+          }
+        ]
+      },
+      "dateStarted": "2026-11-23 09:00:00.000",
+      "dateFinished": "2026-11-23 09:00:00.000"
+    },
+    {
+      "title": "1.1 ChaineReferentiel.java",
+      "text": "%sh\nmkdir -p /tmp/hdd/tp8/src/fr/orsys/hdd/tp8\ncat > /tmp/hdd/tp8/src/fr/orsys/hdd/tp8/ChaineReferentiel.java <<'EOF'\npackage fr.orsys.hdd.tp8;\n\nimport java.util.ArrayList;\nimport java.util.LinkedHashMap;\nimport java.util.List;\nimport java.util.Map;\n\nimport org.apache.hadoop.conf.Configuration;\nimport org.apache.hadoop.conf.Configured;\nimport org.apache.hadoop.fs.FileSystem;\nimport org.apache.hadoop.fs.Path;\nimport org.apache.hadoop.io.DoubleWritable;\nimport org.apache.hadoop.io.IntWritable;\nimport org.apache.hadoop.io.NullWritable;\nimport org.apache.hadoop.io.Text;\nimport org.apache.hadoop.mapreduce.Job;\nimport org.apache.hadoop.mapreduce.lib.input.FileInputFormat;\nimport org.apache.hadoop.mapreduce.lib.jobcontrol.ControlledJob;\nimport org.apache.hadoop.mapreduce.lib.jobcontrol.JobControl;\nimport org.apache.hadoop.mapreduce.lib.output.FileOutputFormat;\nimport org.apache.hadoop.mapreduce.lib.output.MultipleOutputs;\nimport org.apache.hadoop.mapreduce.lib.output.TextOutputFormat;\nimport org.apache.hadoop.util.Tool;\nimport org.apache.hadoop.util.ToolRunner;\n\nimport fr.orsys.hdd.tp1.CaParVille;\nimport fr.orsys.hdd.tp1.ClientsMapper;\nimport fr.orsys.hdd.tp1.ClientsReducer;\nimport fr.orsys.hdd.tp1.CollecteMapper;\n\n/**\n * Enchaîne les trois jobs du TP1 en un graphe (DAG) piloté par JobControl :\n *\n *                       +--> clients_par_ville  (ClientsMapper / ClientsReducer)\n *   collecte (map seul) +\n *                       +--> ca_par_ville       (CaParVille.CaMapper / SommeReducer)\n *\n *   yarn jar chaine.jar fr.orsys.hdd.tp8.ChaineReferentiel [-D hdd.forcer=true] <brut> <base_sortie>\n *\n * Sorties : <base_sortie>/clean, <base_sortie>/villes, <base_sortie>/ca_villes.\n * Idempotence : une étape dont la sortie contient déjà _SUCCESS n'est pas relancée\n * (sauf -D hdd.forcer=true) ; une sortie incomplète (sans _SUCCESS) est effacée puis refaite.\n */\npublic class ChaineReferentiel extends Configured implements Tool {\n\n  /** Nom de la sortie nommée des rejets : même valeur que CollecteClients.SORTIE_REJETS (TP1). */\n  static final String SORTIE_REJETS = \"rejets\";\n\n  private FileSystem fs;\n  private boolean forcer;\n  private final Map<String, String> etats = new LinkedHashMap<>();\n\n  /** Vrai si l'étape est déjà faite (sortie validée par _SUCCESS). */\n  private boolean dejaFait(Path sortie) throws Exception {\n    // TODO 1 : l'étape est faite si (et seulement si) <sortie>/_SUCCESS existe\n    //          (et que l'on ne force pas : variable « forcer »)\n    if (fs.exists(sortie)) {\n      fs.delete(sortie, true);          // sortie partielle ou forcée : on repart de zéro\n    }\n    return false;\n  }\n\n  private Job collecte(Path brut, Path sortie) throws Exception {\n    Job job = Job.getInstance(new Configuration(getConf()), \"chaine-1-collecte\");\n    job.setJarByClass(ChaineReferentiel.class);\n    job.setMapperClass(CollecteMapper.class);\n    job.setNumReduceTasks(0);\n    job.setOutputKeyClass(NullWritable.class);\n    job.setOutputValueClass(Text.class);\n    MultipleOutputs.addNamedOutput(job, SORTIE_REJETS, TextOutputFormat.class, NullWritable.class, Text.class);\n    FileInputFormat.addInputPath(job, brut);\n    FileOutputFormat.setOutputPath(job, sortie);\n    return job;\n  }\n\n  private Job clientsParVille(Path propres, Path sortie) throws Exception {\n    Configuration conf = new Configuration(getConf());\n    conf.set(\"mapreduce.output.textoutputformat.separator\", \";\");\n    Job job = Job.getInstance(conf, \"chaine-2a-clients-par-ville\");\n    job.setJarByClass(ChaineReferentiel.class);\n    job.setMapperClass(ClientsMapper.class);\n    job.setCombinerClass(ClientsReducer.class);\n    job.setReducerClass(ClientsReducer.class);\n    job.setOutputKeyClass(Text.class);\n    job.setOutputValueClass(IntWritable.class);\n    FileInputFormat.addInputPath(job, new Path(propres, \"part-*\"));   // pas les rejets-m-*\n    FileOutputFormat.setOutputPath(job, sortie);\n    return job;\n  }\n\n  private Job caParVille(Path propres, Path sortie) throws Exception {\n    Configuration conf = new Configuration(getConf());\n    conf.set(\"mapreduce.output.textoutputformat.separator\", \";\");\n    Job job = Job.getInstance(conf, \"chaine-2b-ca-par-ville\");\n    job.setJarByClass(ChaineReferentiel.class);\n    job.setMapperClass(CaParVille.CaMapper.class);\n    job.setCombinerClass(CaParVille.SommeReducer.class);\n    job.setReducerClass(CaParVille.SommeReducer.class);\n    job.setOutputKeyClass(Text.class);\n    job.setOutputValueClass(DoubleWritable.class);\n    FileInputFormat.addInputPath(job, new Path(propres, \"part-*\"));\n    FileOutputFormat.setOutputPath(job, sortie);\n    return job;\n  }\n\n  @Override\n  public int run(String[] args) throws Exception {\n    if (args.length != 2) {\n      System.err.println(\"Usage : ChaineReferentiel [-D hdd.forcer=true] <brut> <base_sortie>\");\n      return 2;\n    }\n    Path brut = new Path(args[0]);\n    Path base = new Path(args[1]);\n    Path propres = new Path(base, \"clean\");\n    Path villes = new Path(base, \"villes\");\n    Path ca = new Path(base, \"ca_villes\");\n    fs = base.getFileSystem(getConf());\n    forcer = getConf().getBoolean(\"hdd.forcer\", false);\n\n    JobControl chaine = new JobControl(\"chaine-referentiel\");\n    List<ControlledJob> lances = new ArrayList<>();\n\n    // 1. collecte : racine du graphe\n    ControlledJob cCollecte = null;\n    if (dejaFait(propres)) {\n      etats.put(\"collecte\", \"DEJA_FAIT\");\n    } else {\n      cCollecte = new ControlledJob(collecte(brut, propres), null);\n      chaine.addJob(cCollecte);\n      lances.add(cCollecte);\n    }\n\n    // 2a et 2b : dépendent de la collecte, indépendants entre eux (exécutés en parallèle)\n    ControlledJob cVilles = null;\n    if (dejaFait(villes)) {\n      etats.put(\"clients_par_ville\", \"DEJA_FAIT\");\n    } else {\n      cVilles = new ControlledJob(clientsParVille(propres, villes), null);\n      // TODO 2 : clients_par_ville dépend de la collecte (si elle est lancée) : addDependingJob\n      chaine.addJob(cVilles);\n      lances.add(cVilles);\n    }\n    ControlledJob cCa = null;\n    if (dejaFait(ca)) {\n      etats.put(\"ca_par_ville\", \"DEJA_FAIT\");\n    } else {\n      cCa = new ControlledJob(caParVille(propres, ca), null);\n      // TODO 3 : même dépendance que clients_par_ville, puis confier le job au JobControl (addJob)\n      lances.add(cCa);\n    }\n\n    if (lances.isEmpty()) {\n      System.out.println(\"Rien a faire : toutes les etapes sont deja faites (-D hdd.forcer=true pour tout refaire).\");\n    } else {\n      Thread t = new Thread(chaine, \"jobcontrol\");     // JobControl est un Runnable\n      t.setDaemon(true);\n      t.start();\n      String avant = \"\";\n      while (!chaine.allFinished()) {\n        String maintenant = \"en attente=\" + chaine.getWaitingJobList().size()\n            + \" prets=\" + chaine.getReadyJobsList().size()\n            + \" en cours=\" + chaine.getRunningJobList().size()\n            + \" reussis=\" + chaine.getSuccessfulJobList().size();\n        if (!maintenant.equals(avant)) {\n          System.out.println(\"JOBCONTROL \" + maintenant);\n          avant = maintenant;\n        }\n        Thread.sleep(1000);\n      }\n      chaine.stop();\n    }\n    if (cCollecte != null) {\n      etats.put(\"collecte\", cCollecte.getJobState().toString());\n    }\n    if (cVilles != null) {\n      etats.put(\"clients_par_ville\", cVilles.getJobState().toString());\n    }\n    if (cCa != null) {\n      etats.put(\"ca_par_ville\", cCa.getJobState().toString());\n    }\n    boolean ok = true;\n    for (Map.Entry<String, String> e : etats.entrySet()) {\n      System.out.println(\"HDD_ETAPE \" + e.getKey() + \"=\" + e.getValue());\n      ok &= e.getValue().equals(\"SUCCESS\") || e.getValue().equals(\"DEJA_FAIT\");\n    }\n    for (ControlledJob j : chaine.getFailedJobList()) {\n      System.out.println(\"HDD_ECHEC \" + j.getJobName() + \" : \" + j.getMessage());\n    }\n    System.out.println(\"HDD_CHAINE=\" + (ok ? \"OK\" : \"ECHEC\"));\n    return ok ? 0 : 1;\n  }\n\n  public static void main(String[] args) throws Exception {\n    System.exit(ToolRunner.run(new ChaineReferentiel(), args));\n  }\n}\nEOF\necho \"écrit : /tmp/hdd/tp8/src/fr/orsys/hdd/tp8/ChaineReferentiel.java\"",
+      "user": "anonymous",
+      "dateUpdated": "2026-11-23 09:00:00.000",
+      "progress": 0,
+      "config": {
+        "tableHide": false,
+        "editorSetting": {
+          "language": "sh",
+          "editOnDblClick": false,
+          "completionKey": "TAB",
+          "completionSupport": true
+        },
+        "colWidth": 12.0,
+        "editorMode": "ace/mode/sh",
+        "fontSize": 9.0,
+        "editorHide": false,
+        "title": true,
+        "results": {},
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1795824000004_251946453",
+      "id": "20261123-090004_251946453",
+      "dateCreated": "2026-11-23 09:00:00.000",
+      "status": "READY"
+    },
+    {
+      "title": "1.2 Compiler (avec les classes du TP1)",
+      "text": "%sh\ncd /tmp/hdd/tp8\nrm -rf classes && mkdir -p classes\n# classes du TP1 (corrigé) + ChaineReferentiel dans un même jar\n/opt/jdk17/bin/javac --release 17 -encoding UTF-8 -cp \"$(hadoop classpath)\" -d classes \\\n    $(find /opt/tp/tp1-mapreduce/src/main/java src -name '*.java') \\\n  && /opt/jdk17/bin/jar cf chaine.jar -C classes . && echo \"OK : $(ls -l chaine.jar)\" ",
+      "user": "anonymous",
+      "dateUpdated": "2026-11-23 09:00:00.000",
+      "progress": 0,
+      "config": {
+        "tableHide": false,
+        "editorSetting": {
+          "language": "sh",
+          "editOnDblClick": false,
+          "completionKey": "TAB",
+          "completionSupport": true
+        },
+        "colWidth": 12.0,
+        "editorMode": "ace/mode/sh",
+        "fontSize": 9.0,
+        "editorHide": false,
+        "title": true,
+        "results": {},
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1795824000005_766297154",
+      "id": "20261123-090005_766297154",
+      "dateCreated": "2026-11-23 09:00:00.000",
+      "status": "READY"
+    },
+    {
+      "title": "1.3 Première exécution : tout le graphe",
+      "text": "%sh\nyarn jar /tmp/hdd/tp8/chaine.jar fr.orsys.hdd.tp8.ChaineReferentiel /data/tp8/brut /data/tp8/jobcontrol 2>&1 | tee /tmp/hdd/tp8/run1.log | grep -E 'JOBCONTROL|HDD_|ERROR|Exception'",
+      "user": "anonymous",
+      "dateUpdated": "2026-11-23 09:00:00.000",
+      "progress": 0,
+      "config": {
+        "tableHide": false,
+        "editorSetting": {
+          "language": "sh",
+          "editOnDblClick": false,
+          "completionKey": "TAB",
+          "completionSupport": true
+        },
+        "colWidth": 12.0,
+        "editorMode": "ace/mode/sh",
+        "fontSize": 9.0,
+        "editorHide": false,
+        "title": true,
+        "results": {},
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1795824000006_727051058",
+      "id": "20261123-090006_727051058",
+      "dateCreated": "2026-11-23 09:00:00.000",
+      "status": "READY"
+    },
+    {
+      "title": "1.4 Deuxième exécution : rien à refaire",
+      "text": "%sh\nyarn jar /tmp/hdd/tp8/chaine.jar fr.orsys.hdd.tp8.ChaineReferentiel /data/tp8/brut /data/tp8/jobcontrol 2>&1 | tee /tmp/hdd/tp8/run2.log | grep -E 'JOBCONTROL|HDD_|Rien|ERROR|Exception'",
+      "user": "anonymous",
+      "dateUpdated": "2026-11-23 09:00:00.000",
+      "progress": 0,
+      "config": {
+        "tableHide": false,
+        "editorSetting": {
+          "language": "sh",
+          "editOnDblClick": false,
+          "completionKey": "TAB",
+          "completionSupport": true
+        },
+        "colWidth": 12.0,
+        "editorMode": "ace/mode/sh",
+        "fontSize": 9.0,
+        "editorHide": false,
+        "title": true,
+        "results": {},
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1795824000007_174054360",
+      "id": "20261123-090007_174054360",
+      "dateCreated": "2026-11-23 09:00:00.000",
+      "status": "READY"
+    },
+    {
+      "title": "1.5 Reprise après une étape incomplète",
+      "text": "%sh\n# simule une étape interrompue : la sortie existe mais n'est pas validée\nhdfs dfs -rm /data/tp8/jobcontrol/ca_villes/_SUCCESS\nyarn jar /tmp/hdd/tp8/chaine.jar fr.orsys.hdd.tp8.ChaineReferentiel /data/tp8/brut /data/tp8/jobcontrol 2>&1 | tee /tmp/hdd/tp8/run3.log | grep -E 'JOBCONTROL|HDD_|ERROR|Exception'\nhdfs dfs -cat /data/tp8/jobcontrol/villes/part-r-* | head -3; hdfs dfs -cat /data/tp8/jobcontrol/ca_villes/part-r-* | head -3",
+      "user": "anonymous",
+      "dateUpdated": "2026-11-23 09:00:00.000",
+      "progress": 0,
+      "config": {
+        "tableHide": false,
+        "editorSetting": {
+          "language": "sh",
+          "editOnDblClick": false,
+          "completionKey": "TAB",
+          "completionSupport": true
+        },
+        "colWidth": 12.0,
+        "editorMode": "ace/mode/sh",
+        "fontSize": 9.0,
+        "editorHide": false,
+        "title": true,
+        "results": {},
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1795824000008_102892389",
+      "id": "20261123-090008_102892389",
+      "dateCreated": "2026-11-23 09:00:00.000",
+      "status": "READY"
+    },
+    {
+      "title": "Étape 2",
+      "text": "%md\n### Étape 2 — Jouer l'ordonnanceur\n\nUn ordonnanceur (Airflow, Oozie hier) ne connaît pas MapReduce : il lance des **commandes** et regarde leur code retour. `/opt/tp/tp8-chainage/executer_etape.sh` est la commande de chaque tâche : `collecte`, `clients_par_ville`, `ca_par_ville`, `controle`. Elle vérifie son entrée amont, saute ce qui est déjà validé et efface une sortie partielle.\n\nUne exécution = une date (ici `BASE=/data/tp8/2026-11-29`) : relancer un jour ne touche pas aux résultats des autres jours.",
+      "user": "anonymous",
+      "dateUpdated": "2026-11-23 09:00:00.000",
+      "progress": 0,
+      "config": {
+        "tableHide": false,
+        "editorSetting": {
+          "language": "markdown",
+          "editOnDblClick": true,
+          "completionKey": "TAB",
+          "completionSupport": false
+        },
+        "colWidth": 12.0,
+        "editorMode": "ace/mode/markdown",
+        "fontSize": 9.0,
+        "editorHide": true,
+        "title": true,
+        "results": {},
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1795824000009_222849132",
+      "id": "20261123-090009_222849132",
+      "dateCreated": "2026-11-23 09:00:00.000",
+      "status": "FINISHED",
+      "results": {
+        "code": "SUCCESS",
+        "msg": [
+          {
+            "type": "HTML",
+            "data": "<div class=\"markdown-body\">\n<h3>Étape 2 — Jouer l'ordonnanceur</h3>\n<p>Un ordonnanceur (Airflow, Oozie hier) ne connaît pas MapReduce : il lance des <strong>commandes</strong> et regarde leur code retour. <code>/opt/tp/tp8-chainage/executer_etape.sh</code> est la commande de chaque tâche : <code>collecte</code>, <code>clients_par_ville</code>, <code>ca_par_ville</code>, <code>controle</code>. Elle vérifie son entrée amont, saute ce qui est déjà validé et efface une sortie partielle.</p>\n<p>Une exécution = une date (ici <code>BASE=/data/tp8/2026-11-29</code>) : relancer un jour ne touche pas aux résultats des autres jours.</p>\n</div>"
+          }
+        ]
+      },
+      "dateStarted": "2026-11-23 09:00:00.000",
+      "dateFinished": "2026-11-23 09:00:00.000"
+    },
+    {
+      "title": "2.1 Lire la commande de tâche",
+      "text": "%sh\nsed -n '2,20p' /opt/tp/tp8-chainage/executer_etape.sh",
+      "user": "anonymous",
+      "dateUpdated": "2026-11-23 09:00:00.000",
+      "progress": 0,
+      "config": {
+        "tableHide": false,
+        "editorSetting": {
+          "language": "sh",
+          "editOnDblClick": false,
+          "completionKey": "TAB",
+          "completionSupport": true
+        },
+        "colWidth": 12.0,
+        "editorMode": "ace/mode/sh",
+        "fontSize": 9.0,
+        "editorHide": false,
+        "title": true,
+        "results": {},
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1795824000010_706541972",
+      "id": "20261123-090010_706541972",
+      "dateCreated": "2026-11-23 09:00:00.000",
+      "status": "READY"
+    },
+    {
+      "title": "2.2 Lancer les tâches à la main, deux fois",
+      "text": "%sh\nexport JAR=/tmp/hdd/tp8/chaine.jar BRUT=/data/tp8/brut BASE=/data/tp8/2026-11-29\necho \"--- le contrôle AVANT ses dépendances : échec attendu\"\nbash /opt/tp/tp8-chainage/executer_etape.sh controle; echo \"code retour : $?\"\necho \"--- dans l'ordre du DAG (les deux agrégats pourraient tourner en parallèle)\"\nfor e in collecte clients_par_ville ca_par_ville controle; do bash /opt/tp/tp8-chainage/executer_etape.sh $e || break; done 2>&1 | tee /tmp/hdd/tp8/ordonnanceur.log\necho \"--- relance complète (reprise après incident)\"\nfor e in collecte clients_par_ville ca_par_ville controle; do bash /opt/tp/tp8-chainage/executer_etape.sh $e || break; done 2>&1 | tee /tmp/hdd/tp8/relance.log",
+      "user": "anonymous",
+      "dateUpdated": "2026-11-23 09:00:00.000",
+      "progress": 0,
+      "config": {
+        "tableHide": false,
+        "editorSetting": {
+          "language": "sh",
+          "editOnDblClick": false,
+          "completionKey": "TAB",
+          "completionSupport": true
+        },
+        "colWidth": 12.0,
+        "editorMode": "ace/mode/sh",
+        "fontSize": 9.0,
+        "editorHide": false,
+        "title": true,
+        "results": {},
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1795824000011_822133579",
+      "id": "20261123-090011_822133579",
+      "dateCreated": "2026-11-23 09:00:00.000",
+      "status": "READY"
+    },
+    {
+      "title": "Étape 3",
+      "text": "%md\n### Étape 3 — Le même graphe en DAG Airflow 3\n\nUn fichier Python déclare le DAG : identifiant, planification (`@daily`), date de départ, pas de rattrapage (`catchup=False`), reprises automatiques (`retries`), puis une tâche `BashOperator` par étape et les dépendances avec `>>`. Le champ `env` est un modèle Jinja : `{{ ds }}` vaut la date logique de l'exécution, d'où une sortie par jour.\n\nCompléter les dépendances et les reprises, puis vérifier la structure (lecture du fichier par le module `ast`, sans Airflow).",
+      "user": "anonymous",
+      "dateUpdated": "2026-11-23 09:00:00.000",
+      "progress": 0,
+      "config": {
+        "tableHide": false,
+        "editorSetting": {
+          "language": "markdown",
+          "editOnDblClick": true,
+          "completionKey": "TAB",
+          "completionSupport": false
+        },
+        "colWidth": 12.0,
+        "editorMode": "ace/mode/markdown",
+        "fontSize": 9.0,
+        "editorHide": true,
+        "title": true,
+        "results": {},
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1795824000012_356573992",
+      "id": "20261123-090012_356573992",
+      "dateCreated": "2026-11-23 09:00:00.000",
+      "status": "FINISHED",
+      "results": {
+        "code": "SUCCESS",
+        "msg": [
+          {
+            "type": "HTML",
+            "data": "<div class=\"markdown-body\">\n<h3>Étape 3 — Le même graphe en DAG Airflow 3</h3>\n<p>Un fichier Python déclare le DAG : identifiant, planification (<code>@daily</code>), date de départ, pas de rattrapage (<code>catchup=False</code>), reprises automatiques (<code>retries</code>), puis une tâche <code>BashOperator</code> par étape et les dépendances avec <code>&gt;&gt;</code>. Le champ <code>env</code> est un modèle Jinja : <code>{{ ds }}</code> vaut la date logique de l'exécution, d'où une sortie par jour.</p>\n<p>Compléter les dépendances et les reprises, puis vérifier la structure (lecture du fichier par le module <code>ast</code>, sans Airflow).</p>\n</div>"
+          }
+        ]
+      },
+      "dateStarted": "2026-11-23 09:00:00.000",
+      "dateFinished": "2026-11-23 09:00:00.000"
+    },
+    {
+      "title": "3.1 dags/referentiel_clients.py",
+      "text": "%sh\nmkdir -p /tmp/hdd/tp8/dags\ncat > /tmp/hdd/tp8/dags/referentiel_clients.py <<'EOF'\n# -*- coding: utf-8 -*-\n\"\"\"\nTP8 (optionnel) — la chaîne « référentiel clients » du TP1 modélisée en DAG Airflow 3.\n\n    collecte  >>  [clients_par_ville, ca_par_ville]  >>  controle\n\nChaque tâche appelle executer_etape.sh, qui est IDEMPOTENT : une tâche relancée\n(reprise automatique, « Clear » dans l'interface, rattrapage) ne refait pas ce qui\nest déjà validé par _SUCCESS et efface une sortie incomplète avant de la refaire.\n\nUne exécution = une date logique (ds) = un répertoire de sortie : /data/tp8/<ds>.\nRelancer le 2026-11-29 ne touche pas aux résultats du 2026-11-28.\n\nPrérequis côté Airflow : un worker qui dispose du client Hadoop (hdfs, yarn) et de\nla configuration du cluster, et le jar de la chaîne. Le lab n'embarque pas Airflow :\nla structure du DAG se vérifie avec  python3 verifier_dag.py  et les tâches se\njouent à la main avec executer_etape.sh (voir le notebook du TP8).\n\"\"\"\nimport pendulum\n\nfrom airflow.providers.standard.operators.bash import BashOperator\nfrom airflow.sdk import DAG\n\nSCRIPT = \"/opt/tp/tp8-chainage/executer_etape.sh\"\nENV = {\n    \"JAR\": \"/opt/hdd/jars/chaine.jar\",\n    \"BRUT\": \"/data/tp8/brut\",\n    \"BASE\": \"/data/tp8/{{ ds }}\",          # champ « templaté » : une sortie par exécution\n}\n\nwith DAG(\n    dag_id=\"hdd_referentiel_clients\",\n    description=\"Collecte des clients puis agrégats par ville (TP1 enchaîné)\",\n    schedule=\"@daily\",\n    start_date=pendulum.datetime(2026, 11, 1, tz=\"Europe/Paris\"),\n    catchup=False,                          # pas de rattrapage des jours passés\n    max_active_runs=1,\n    default_args={\n        \"retries\": 0,                       # TODO : 2 reprises automatiques (sûr ? pourquoi ?)\n        \"retry_delay\": pendulum.duration(minutes=5),\n    },\n    tags=[\"hdd\", \"tp8\"],\n) as dag:\n\n    collecte = BashOperator(\n        task_id=\"collecte\",\n        bash_command=f\"bash {SCRIPT} collecte\",\n        env=ENV,\n        append_env=True,\n    )\n\n    clients_par_ville = BashOperator(\n        task_id=\"clients_par_ville\",\n        bash_command=f\"bash {SCRIPT} clients_par_ville\",\n        env=ENV,\n        append_env=True,\n    )\n\n    ca_par_ville = BashOperator(\n        task_id=\"ca_par_ville\",\n        bash_command=f\"bash {SCRIPT} ca_par_ville\",\n        env=ENV,\n        append_env=True,\n    )\n\n    controle = BashOperator(\n        task_id=\"controle\",\n        bash_command=f\"bash {SCRIPT} controle\",\n        env=ENV,\n        append_env=True,\n    )\n\n    # TODO : déclarer les dépendances avec >>\n    #   collecte avant clients_par_ville et ca_par_ville (exécutées en parallèle),\n    #   controle après les deux\nEOF\necho \"écrit : /tmp/hdd/tp8/dags/referentiel_clients.py\"",
+      "user": "anonymous",
+      "dateUpdated": "2026-11-23 09:00:00.000",
+      "progress": 0,
+      "config": {
+        "tableHide": false,
+        "editorSetting": {
+          "language": "sh",
+          "editOnDblClick": false,
+          "completionKey": "TAB",
+          "completionSupport": true
+        },
+        "colWidth": 12.0,
+        "editorMode": "ace/mode/sh",
+        "fontSize": 9.0,
+        "editorHide": false,
+        "title": true,
+        "results": {},
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1795824000013_269054453",
+      "id": "20261123-090013_269054453",
+      "dateCreated": "2026-11-23 09:00:00.000",
+      "status": "READY"
+    },
+    {
+      "title": "3.2 Vérifier la structure du DAG",
+      "text": "%sh\npython3 /opt/tp/tp8-chainage/verifier_dag.py /tmp/hdd/tp8/dags/referentiel_clients.py | tee /tmp/hdd/tp8/dag.log\ngrep -o '\"retries\": [0-9]*' /tmp/hdd/tp8/dags/referentiel_clients.py",
+      "user": "anonymous",
+      "dateUpdated": "2026-11-23 09:00:00.000",
+      "progress": 0,
+      "config": {
+        "tableHide": false,
+        "editorSetting": {
+          "language": "sh",
+          "editOnDblClick": false,
+          "completionKey": "TAB",
+          "completionSupport": true
+        },
+        "colWidth": 12.0,
+        "editorMode": "ace/mode/sh",
+        "fontSize": 9.0,
+        "editorHide": false,
+        "title": true,
+        "results": {},
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1795824000014_79756733",
+      "id": "20261123-090014_079756733",
+      "dateCreated": "2026-11-23 09:00:00.000",
+      "status": "READY"
+    },
+    {
+      "title": "Questions",
+      "text": "%md\n**Questions**\n\n1. Pourquoi les reprises automatiques (`retries`) ne sont-elles sûres que si chaque tâche est idempotente ?\n2. Que se passe-t-il, avec JobControl, si la collecte échoue ? Et avec Airflow ?\n3. `_SUCCESS` suffit-il comme critère « déjà fait » si les fichiers bruts changent pendant la journée ?\n4. Quels avantages Airflow apporte-t-il par rapport à JobControl ? Qu'est-ce qui remplace Oozie aujourd'hui ?",
+      "user": "anonymous",
+      "dateUpdated": "2026-11-23 09:00:00.000",
+      "progress": 0,
+      "config": {
+        "tableHide": false,
+        "editorSetting": {
+          "language": "markdown",
+          "editOnDblClick": true,
+          "completionKey": "TAB",
+          "completionSupport": false
+        },
+        "colWidth": 12.0,
+        "editorMode": "ace/mode/markdown",
+        "fontSize": 9.0,
+        "editorHide": true,
+        "title": true,
+        "results": {},
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1795824000015_675316884",
+      "id": "20261123-090015_675316884",
+      "dateCreated": "2026-11-23 09:00:00.000",
+      "status": "FINISHED",
+      "results": {
+        "code": "SUCCESS",
+        "msg": [
+          {
+            "type": "HTML",
+            "data": "<div class=\"markdown-body\">\n<p><strong>Questions</strong></p>\n<ol>\n<li>Pourquoi les reprises automatiques (<code>retries</code>) ne sont-elles sûres que si chaque tâche est idempotente ?</li>\n<li>Que se passe-t-il, avec JobControl, si la collecte échoue ? Et avec Airflow ?</li>\n<li><code>_SUCCESS</code> suffit-il comme critère « déjà fait » si les fichiers bruts changent pendant la journée ?</li>\n<li>Quels avantages Airflow apporte-t-il par rapport à JobControl ? Qu'est-ce qui remplace Oozie aujourd'hui ?</li>\n</ol>\n</div>"
+          }
+        ]
+      },
+      "dateStarted": "2026-11-23 09:00:00.000",
+      "dateFinished": "2026-11-23 09:00:00.000"
+    },
+    {
+      "title": "Contrôle",
+      "text": "%md\n### Contrôle des critères de réussite",
+      "user": "anonymous",
+      "dateUpdated": "2026-11-23 09:00:00.000",
+      "progress": 0,
+      "config": {
+        "tableHide": false,
+        "editorSetting": {
+          "language": "markdown",
+          "editOnDblClick": true,
+          "completionKey": "TAB",
+          "completionSupport": false
+        },
+        "colWidth": 12.0,
+        "editorMode": "ace/mode/markdown",
+        "fontSize": 9.0,
+        "editorHide": true,
+        "title": true,
+        "results": {},
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1795824000016_305689790",
+      "id": "20261123-090016_305689790",
+      "dateCreated": "2026-11-23 09:00:00.000",
+      "status": "FINISHED",
+      "results": {
+        "code": "SUCCESS",
+        "msg": [
+          {
+            "type": "HTML",
+            "data": "<div class=\"markdown-body\">\n<h3>Contrôle des critères de réussite</h3>\n</div>"
+          }
+        ]
+      },
+      "dateStarted": "2026-11-23 09:00:00.000",
+      "dateFinished": "2026-11-23 09:00:00.000"
+    },
+    {
+      "title": "Contrôle automatique",
+      "text": "%sh\nok () { printf \"  [ OK ] %s\\n\" \"$1\"; }; ko () { printf \"  [ KO ] %s\\n\" \"$1\"; }\n[ \"$(grep -c '=SUCCESS' /tmp/hdd/tp8/run1.log 2>/dev/null)\" = 3 ] && ok \"1re exécution : 3 jobs SUCCESS\" || ko \"1re exécution (étape 1.3)\"\ngrep -q 'prets=0 en cours=2' /tmp/hdd/tp8/run1.log 2>/dev/null && ok \"les deux agrégats ont tourné en parallèle\" || ko \"parallélisme des agrégats non observé (étape 1.3)\"\n[ \"$(grep -c '=DEJA_FAIT' /tmp/hdd/tp8/run2.log 2>/dev/null)\" = 3 ] && ok \"2e exécution : 3 étapes DEJA_FAIT\" || ko \"idempotence (étape 1.4)\"\ngrep -q 'ca_par_ville=SUCCESS' /tmp/hdd/tp8/run3.log 2>/dev/null && [ \"$(grep -c '=DEJA_FAIT' /tmp/hdd/tp8/run3.log)\" = 2 ] \\\n  && ok \"reprise : seule ca_par_ville refaite\" || ko \"reprise après étape incomplète (étape 1.5)\"\ngrep -q 'OK : ' /tmp/hdd/tp8/ordonnanceur.log 2>/dev/null && [ \"$(grep -c DEJA_FAIT /tmp/hdd/tp8/relance.log)\" = 3 ] \\\n  && ok \"tâches manuelles : chaîne complète, puis relance sans travail refait\" || ko \"ordonnanceur manuel (étape 2.2)\"\ngrep -q '\\[ OK \\] graphe attendu' /tmp/hdd/tp8/dag.log 2>/dev/null && ok \"DAG : collecte >> [clients_par_ville, ca_par_ville] >> controle\" || ko \"dépendances du DAG (étape 3)\"\ngrep -q '\"retries\": 2' /tmp/hdd/tp8/dags/referentiel_clients.py 2>/dev/null && ok \"DAG : 2 reprises automatiques\" || ko \"retries du DAG (étape 3)\"",
+      "user": "anonymous",
+      "dateUpdated": "2026-11-23 09:00:00.000",
+      "progress": 0,
+      "config": {
+        "tableHide": false,
+        "editorSetting": {
+          "language": "sh",
+          "editOnDblClick": false,
+          "completionKey": "TAB",
+          "completionSupport": true
+        },
+        "colWidth": 12.0,
+        "editorMode": "ace/mode/sh",
+        "fontSize": 9.0,
+        "editorHide": false,
+        "title": true,
+        "results": {},
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1795824000017_506841942",
+      "id": "20261123-090017_506841942",
+      "dateCreated": "2026-11-23 09:00:00.000",
+      "status": "READY"
+    }
+  ],
+  "name": "TP8 - Optionnel - Chainage de jobs et DAG Airflow",
+  "id": "2HDD8ENOX",
+  "defaultInterpreterGroup": "spark",
+  "version": "0.12.1",
+  "noteParams": {},
+  "noteForms": {},
+  "angularObjects": {},
+  "config": {
+    "isZeppelinNotebookCronEnable": false,
+    "looknfeel": "default",
+    "personalizedMode": "false"
+  },
+  "info": {},
+  "path": "/HDD/1 - Enonces/TP8 - Optionnel - Chainage de jobs et DAG Airflow"
+}

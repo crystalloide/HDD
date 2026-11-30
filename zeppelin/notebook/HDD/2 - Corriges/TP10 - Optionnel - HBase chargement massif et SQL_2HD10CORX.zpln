@@ -1,0 +1,650 @@
+{
+  "paragraphs": [
+    {
+      "title": "Présentation du TP",
+      "text": "%md\n## TP10 (optionnel) — Intégrer HBase à Hadoop : chargement massif (ImportTsv, bulk load) et SQL direct\n\n**Objectif** : charger **100 000 produits** dans HBase sans passer par l'API d'écriture (ni WAL ni MemStore) : un job MapReduce écrit directement des **HFiles** triés selon les régions, puis on les rattache à la table. C'est la méthode des chargements initiaux et des reprises d'historique.\n\nProgramme HDD : *Application de Hadoop database au sein d'un workflow*, *Utilisation des projets Hive/Pig et HCatalog*. Support : chapitre 4 (HBase dans un workflow, chargement massif, Hive et HBase, interroger HBase en SQL). Durée indicative : 45 min, en autonomie, **après le TP3**.\n\n| Étape | Contenu |\n|---|---|\n| 1. Pré-découper | table `catalogue_bulk` créée avec 4 régions (`SPLITS`) |\n| 2. ImportTsv | job MapReduce : CSV → HFiles (un jeu par région), sans toucher aux RegionServers |\n| 3. completebulkload | rattachement instantané des HFiles aux régions |\n| 4. Pour aller plus loin | table Hive « en direct » sur HBase (`HBaseStorageHandler`) |\n\n**Critères de réussite** : 4 régions ; ImportTsv sans ligne rejetée ; 100 000 lignes lisibles après le rattachement, réparties dans les 4 régions.\n\nPrérequis : profils `zeppelin` + `hbase` (ou `full`). Scripts : `/opt/tp/tp10-hbase-bulkload`.",
+      "user": "anonymous",
+      "dateUpdated": "2026-11-23 09:00:00.000",
+      "progress": 0,
+      "config": {
+        "tableHide": false,
+        "editorSetting": {
+          "language": "markdown",
+          "editOnDblClick": true,
+          "completionKey": "TAB",
+          "completionSupport": false
+        },
+        "colWidth": 12.0,
+        "editorMode": "ace/mode/markdown",
+        "fontSize": 9.0,
+        "editorHide": true,
+        "title": true,
+        "results": {},
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1795824000001_29565598",
+      "id": "20261123-090001_029565598",
+      "dateCreated": "2026-11-23 09:00:00.000",
+      "status": "FINISHED",
+      "results": {
+        "code": "SUCCESS",
+        "msg": [
+          {
+            "type": "HTML",
+            "data": "<div class=\"markdown-body\">\n<h2>TP10 (optionnel) — Intégrer HBase à Hadoop : chargement massif (ImportTsv, bulk load) et SQL direct</h2>\n<p><strong>Objectif</strong> : charger <strong>100 000 produits</strong> dans HBase sans passer par l'API d'écriture (ni WAL ni MemStore) : un job MapReduce écrit directement des <strong>HFiles</strong> triés selon les régions, puis on les rattache à la table. C'est la méthode des chargements initiaux et des reprises d'historique.</p>\n<p>Programme HDD : <em>Application de Hadoop database au sein d'un workflow</em>, <em>Utilisation des projets Hive/Pig et HCatalog</em>. Support : chapitre 4 (HBase dans un workflow, chargement massif, Hive et HBase, interroger HBase en SQL). Durée indicative : 45 min, en autonomie, <strong>après le TP3</strong>.</p>\n<table>\n<thead>\n<tr>\n<th>Étape</th>\n<th>Contenu</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>1. Pré-découper</td>\n<td>table <code>catalogue_bulk</code> créée avec 4 régions (<code>SPLITS</code>)</td>\n</tr>\n<tr>\n<td>2. ImportTsv</td>\n<td>job MapReduce : CSV → HFiles (un jeu par région), sans toucher aux RegionServers</td>\n</tr>\n<tr>\n<td>3. completebulkload</td>\n<td>rattachement instantané des HFiles aux régions</td>\n</tr>\n<tr>\n<td>4. Pour aller plus loin</td>\n<td>table Hive « en direct » sur HBase (<code>HBaseStorageHandler</code>)</td>\n</tr>\n</tbody>\n</table>\n<p><strong>Critères de réussite</strong> : 4 régions ; ImportTsv sans ligne rejetée ; 100 000 lignes lisibles après le rattachement, réparties dans les 4 régions.</p>\n<p>Prérequis : profils <code>zeppelin</code> + <code>hbase</code> (ou <code>full</code>). Scripts : <code>/opt/tp/tp10-hbase-bulkload</code>.</p>\n</div>"
+          }
+        ]
+      },
+      "dateStarted": "2026-11-23 09:00:00.000",
+      "dateFinished": "2026-11-23 09:00:00.000"
+    },
+    {
+      "title": "0.1 Fabriquer et déposer 100 000 produits",
+      "text": "%sh\nmkdir -p /tmp/hdd/tp10\nbash /opt/tp/tp10-hbase-bulkload/generer_produits.sh /opt/data/hdd/catalogue/produits.csv 100000 > /tmp/hdd/tp10/produits_100k.csv\nwc -l /tmp/hdd/tp10/produits_100k.csv; head -3 /tmp/hdd/tp10/produits_100k.csv\nhdfs dfs -rm -r -f -skipTrash /data/tp10 > /dev/null 2>&1\nhdfs dfs -mkdir -p /data/tp10/produits && hdfs dfs -put -f /tmp/hdd/tp10/produits_100k.csv /data/tp10/produits/\nhdfs dfs -ls /data/tp10/produits",
+      "user": "anonymous",
+      "dateUpdated": "2026-11-23 09:00:00.000",
+      "progress": 0,
+      "config": {
+        "tableHide": false,
+        "editorSetting": {
+          "language": "sh",
+          "editOnDblClick": false,
+          "completionKey": "TAB",
+          "completionSupport": true
+        },
+        "colWidth": 12.0,
+        "editorMode": "ace/mode/sh",
+        "fontSize": 9.0,
+        "editorHide": false,
+        "title": true,
+        "results": {},
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1795824000002_745609867",
+      "id": "20261123-090002_745609867",
+      "dateCreated": "2026-11-23 09:00:00.000",
+      "status": "READY"
+    },
+    {
+      "title": "Étape 1",
+      "text": "%md\n### Étape 1 — Pré-découper la table\n\nUne table neuve n'a qu'**une** région : un chargement massif frapperait un seul RegionServer, puis la région serait coupée en plein travail. On fixe donc les bornes d'avance, d'après la distribution connue des clés (`P000001` à `P100000`). ImportTsv lancera **un reducer par région**.",
+      "user": "anonymous",
+      "dateUpdated": "2026-11-23 09:00:00.000",
+      "progress": 0,
+      "config": {
+        "tableHide": false,
+        "editorSetting": {
+          "language": "markdown",
+          "editOnDblClick": true,
+          "completionKey": "TAB",
+          "completionSupport": false
+        },
+        "colWidth": 12.0,
+        "editorMode": "ace/mode/markdown",
+        "fontSize": 9.0,
+        "editorHide": true,
+        "title": true,
+        "results": {},
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1795824000003_830534156",
+      "id": "20261123-090003_830534156",
+      "dateCreated": "2026-11-23 09:00:00.000",
+      "status": "FINISHED",
+      "results": {
+        "code": "SUCCESS",
+        "msg": [
+          {
+            "type": "HTML",
+            "data": "<div class=\"markdown-body\">\n<h3>Étape 1 — Pré-découper la table</h3>\n<p>Une table neuve n'a qu'<strong>une</strong> région : un chargement massif frapperait un seul RegionServer, puis la région serait coupée en plein travail. On fixe donc les bornes d'avance, d'après la distribution connue des clés (<code>P000001</code> à <code>P100000</code>). ImportTsv lancera <strong>un reducer par région</strong>.</p>\n</div>"
+          }
+        ]
+      },
+      "dateStarted": "2026-11-23 09:00:00.000",
+      "dateFinished": "2026-11-23 09:00:00.000"
+    },
+    {
+      "title": "1.1 Créer la table pré-découpée (4 régions)",
+      "text": "%sh\ncat /opt/tp/tp10-hbase-bulkload/creer_table.hbase\nhbase shell -n < /opt/tp/tp10-hbase-bulkload/creer_table.hbase 2>&1 | grep -vE 'SLF4J|WARN|^$' | tail -12",
+      "user": "anonymous",
+      "dateUpdated": "2026-11-23 09:00:00.000",
+      "progress": 0,
+      "config": {
+        "tableHide": false,
+        "editorSetting": {
+          "language": "sh",
+          "editOnDblClick": false,
+          "completionKey": "TAB",
+          "completionSupport": true
+        },
+        "colWidth": 12.0,
+        "editorMode": "ace/mode/sh",
+        "fontSize": 9.0,
+        "editorHide": false,
+        "title": true,
+        "results": {},
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1795824000004_723603057",
+      "id": "20261123-090004_723603057",
+      "dateCreated": "2026-11-23 09:00:00.000",
+      "status": "READY"
+    },
+    {
+      "title": "Étape 2",
+      "text": "%md\n### Étape 2 — ImportTsv : du CSV aux HFiles\n\n`ImportTsv` est un job MapReduce fourni avec HBase. Avec `importtsv.bulk.output`, il n'écrit **pas** dans la table : il lit les régions de la table, trie les cellules et produit des HFiles prêts à l'emploi, un jeu par région (`TotalOrderPartitioner`). Paramètres : séparateur, correspondance colonne par colonne (`HBASE_ROW_KEY,info:libelle,…`).\n\nDans le lab, le job tourne en mode **local** (dans le conteneur Zeppelin) : cela évite d'installer les jars HBase sur les NodeManager. Sur un cluster, on retire `-Dmapreduce.framework.name=local` et le job part sur YARN.",
+      "user": "anonymous",
+      "dateUpdated": "2026-11-23 09:00:00.000",
+      "progress": 0,
+      "config": {
+        "tableHide": false,
+        "editorSetting": {
+          "language": "markdown",
+          "editOnDblClick": true,
+          "completionKey": "TAB",
+          "completionSupport": false
+        },
+        "colWidth": 12.0,
+        "editorMode": "ace/mode/markdown",
+        "fontSize": 9.0,
+        "editorHide": true,
+        "title": true,
+        "results": {},
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1795824000005_707317033",
+      "id": "20261123-090005_707317033",
+      "dateCreated": "2026-11-23 09:00:00.000",
+      "status": "FINISHED",
+      "results": {
+        "code": "SUCCESS",
+        "msg": [
+          {
+            "type": "HTML",
+            "data": "<div class=\"markdown-body\">\n<h3>Étape 2 — ImportTsv : du CSV aux HFiles</h3>\n<p><code>ImportTsv</code> est un job MapReduce fourni avec HBase. Avec <code>importtsv.bulk.output</code>, il n'écrit <strong>pas</strong> dans la table : il lit les régions de la table, trie les cellules et produit des HFiles prêts à l'emploi, un jeu par région (<code>TotalOrderPartitioner</code>). Paramètres : séparateur, correspondance colonne par colonne (<code>HBASE_ROW_KEY,info:libelle,…</code>).</p>\n<p>Dans le lab, le job tourne en mode <strong>local</strong> (dans le conteneur Zeppelin) : cela évite d'installer les jars HBase sur les NodeManager. Sur un cluster, on retire <code>-Dmapreduce.framework.name=local</code> et le job part sur YARN.</p>\n</div>"
+          }
+        ]
+      },
+      "dateStarted": "2026-11-23 09:00:00.000",
+      "dateFinished": "2026-11-23 09:00:00.000"
+    },
+    {
+      "title": "2.1 Lire la commande ImportTsv",
+      "text": "%sh\ngrep '^COLONNES=' /opt/tp/tp10-hbase-bulkload/importtsv.sh\nsed -n '/^hbase org/,/ENTREE}\"/p' /opt/tp/tp10-hbase-bulkload/importtsv.sh",
+      "user": "anonymous",
+      "dateUpdated": "2026-11-23 09:00:00.000",
+      "progress": 0,
+      "config": {
+        "tableHide": false,
+        "editorSetting": {
+          "language": "sh",
+          "editOnDblClick": false,
+          "completionKey": "TAB",
+          "completionSupport": true
+        },
+        "colWidth": 12.0,
+        "editorMode": "ace/mode/sh",
+        "fontSize": 9.0,
+        "editorHide": false,
+        "title": true,
+        "results": {},
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1795824000006_721385756",
+      "id": "20261123-090006_721385756",
+      "dateCreated": "2026-11-23 09:00:00.000",
+      "status": "READY"
+    },
+    {
+      "title": "2.2 ImportTsv puis completebulkload",
+      "text": "%sh\nbash /opt/tp/tp10-hbase-bulkload/importtsv.sh catalogue_bulk /data/tp10/produits /data/tp10/hfiles 2>&1 | tee /tmp/hdd/tp10/chargement.txt",
+      "user": "anonymous",
+      "dateUpdated": "2026-11-23 09:00:00.000",
+      "progress": 0,
+      "config": {
+        "tableHide": false,
+        "editorSetting": {
+          "language": "sh",
+          "editOnDblClick": false,
+          "completionKey": "TAB",
+          "completionSupport": true
+        },
+        "colWidth": 12.0,
+        "editorMode": "ace/mode/sh",
+        "fontSize": 9.0,
+        "editorHide": false,
+        "title": true,
+        "results": {},
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1795824000007_375647039",
+      "id": "20261123-090007_375647039",
+      "dateCreated": "2026-11-23 09:00:00.000",
+      "status": "READY"
+    },
+    {
+      "title": "Étape 3",
+      "text": "%md\n### Étape 3 — Vérifier le rattachement\n\n`completebulkload` ne recopie rien : il **déplace** les HFiles dans les répertoires des régions (`/hbase/data/default/catalogue_bulk/...`). Les lignes sont lisibles immédiatement ; le répertoire de sortie d'ImportTsv est vidé.",
+      "user": "anonymous",
+      "dateUpdated": "2026-11-23 09:00:00.000",
+      "progress": 0,
+      "config": {
+        "tableHide": false,
+        "editorSetting": {
+          "language": "markdown",
+          "editOnDblClick": true,
+          "completionKey": "TAB",
+          "completionSupport": false
+        },
+        "colWidth": 12.0,
+        "editorMode": "ace/mode/markdown",
+        "fontSize": 9.0,
+        "editorHide": true,
+        "title": true,
+        "results": {},
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1795824000008_855806862",
+      "id": "20261123-090008_855806862",
+      "dateCreated": "2026-11-23 09:00:00.000",
+      "status": "FINISHED",
+      "results": {
+        "code": "SUCCESS",
+        "msg": [
+          {
+            "type": "HTML",
+            "data": "<div class=\"markdown-body\">\n<h3>Étape 3 — Vérifier le rattachement</h3>\n<p><code>completebulkload</code> ne recopie rien : il <strong>déplace</strong> les HFiles dans les répertoires des régions (<code>/hbase/data/default/catalogue_bulk/...</code>). Les lignes sont lisibles immédiatement ; le répertoire de sortie d'ImportTsv est vidé.</p>\n</div>"
+          }
+        ]
+      },
+      "dateStarted": "2026-11-23 09:00:00.000",
+      "dateFinished": "2026-11-23 09:00:00.000"
+    },
+    {
+      "title": "3.1 Compter et lire dans le shell",
+      "text": "%hbase\ncount 'catalogue_bulk', INTERVAL => 25000, CACHE => 10000\nget 'catalogue_bulk', 'P050001'\nlist_regions 'catalogue_bulk'",
+      "user": "anonymous",
+      "dateUpdated": "2026-11-23 09:00:00.000",
+      "progress": 0,
+      "config": {
+        "tableHide": false,
+        "editorSetting": {
+          "language": "text",
+          "editOnDblClick": false,
+          "completionKey": "TAB",
+          "completionSupport": true
+        },
+        "colWidth": 12.0,
+        "editorMode": "ace/mode/text",
+        "fontSize": 9.0,
+        "editorHide": false,
+        "title": true,
+        "results": {},
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1795824000009_383243581",
+      "id": "20261123-090009_383243581",
+      "dateCreated": "2026-11-23 09:00:00.000",
+      "status": "READY"
+    },
+    {
+      "title": "3.2 Où sont passés les HFiles ?",
+      "text": "%sh\necho \"--- HFiles restés dans la sortie d'ImportTsv (attendu : aucun)\"\nhdfs dfs -ls -R /data/tp10/hfiles 2>/dev/null | grep -v '^d' | grep -vc _SUCCESS\necho \"--- HFiles désormais dans les régions de la table\"\nhdfs dfs -ls -R /hbase/data/default/catalogue_bulk 2>/dev/null | grep -E '/(info|stock)/[0-9a-f]{20,}' | awk '{print $5, $8}'",
+      "user": "anonymous",
+      "dateUpdated": "2026-11-23 09:00:00.000",
+      "progress": 0,
+      "config": {
+        "tableHide": false,
+        "editorSetting": {
+          "language": "sh",
+          "editOnDblClick": false,
+          "completionKey": "TAB",
+          "completionSupport": true
+        },
+        "colWidth": 12.0,
+        "editorMode": "ace/mode/sh",
+        "fontSize": 9.0,
+        "editorHide": false,
+        "title": true,
+        "results": {},
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1795824000010_165827878",
+      "id": "20261123-090010_165827878",
+      "dateCreated": "2026-11-23 09:00:00.000",
+      "status": "READY"
+    },
+    {
+      "title": "Pour aller plus loin",
+      "text": "%md\n### Pour aller plus loin — SQL direct sur HBase avec le `HBaseStorageHandler`\n\nUne table externe Hive peut **lire les RegionServers à chaque requête** (pas de copie, données toujours à jour). Contrepartie : HiveServer2 et les conteneurs YARN doivent disposer des jars HBase et joindre ZooKeeper. L'image Hive du lab n'est pas préparée pour cela (le TP3 passe par un export) : selon l'image, la commande ci-dessous peut échouer (`ClassNotFoundException`, délai ZooKeeper). C'est la contrainte d'exploitation à retenir ; sur Cloudera, les jars et la configuration sont fournis.",
+      "user": "anonymous",
+      "dateUpdated": "2026-11-23 09:00:00.000",
+      "progress": 0,
+      "config": {
+        "tableHide": false,
+        "editorSetting": {
+          "language": "markdown",
+          "editOnDblClick": true,
+          "completionKey": "TAB",
+          "completionSupport": false
+        },
+        "colWidth": 12.0,
+        "editorMode": "ace/mode/markdown",
+        "fontSize": 9.0,
+        "editorHide": true,
+        "title": true,
+        "results": {},
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1795824000011_400112307",
+      "id": "20261123-090011_400112307",
+      "dateCreated": "2026-11-23 09:00:00.000",
+      "status": "FINISHED",
+      "results": {
+        "code": "SUCCESS",
+        "msg": [
+          {
+            "type": "HTML",
+            "data": "<div class=\"markdown-body\">\n<h3>Pour aller plus loin — SQL direct sur HBase avec le <code>HBaseStorageHandler</code></h3>\n<p>Une table externe Hive peut <strong>lire les RegionServers à chaque requête</strong> (pas de copie, données toujours à jour). Contrepartie : HiveServer2 et les conteneurs YARN doivent disposer des jars HBase et joindre ZooKeeper. L'image Hive du lab n'est pas préparée pour cela (le TP3 passe par un export) : selon l'image, la commande ci-dessous peut échouer (<code>ClassNotFoundException</code>, délai ZooKeeper). C'est la contrainte d'exploitation à retenir ; sur Cloudera, les jars et la configuration sont fournis.</p>\n</div>"
+          }
+        ]
+      },
+      "dateStarted": "2026-11-23 09:00:00.000",
+      "dateFinished": "2026-11-23 09:00:00.000"
+    },
+    {
+      "title": "4.1 (facultatif) Table Hive sur HBase",
+      "text": "%hive\nSET hbase.zookeeper.quorum=zookeeper;\nSET hbase.zookeeper.property.clientPort=2181;\nCREATE DATABASE IF NOT EXISTS tp10;\n\nCREATE EXTERNAL TABLE IF NOT EXISTS tp10.catalogue_hbase (\n  id STRING, libelle STRING, categorie STRING, prix STRING, quantite INT, entrepot STRING)\nSTORED BY 'org.apache.hadoop.hive.hbase.HBaseStorageHandler'\nWITH SERDEPROPERTIES (\n  'hbase.columns.mapping' = ':key,info:libelle,info:categorie,info:prix,stock:quantite,stock:entrepot')\nTBLPROPERTIES ('hbase.table.name' = 'catalogue_bulk');\n\n-- les valeurs ont été écrites en texte (ImportTsv) : lues comme chaînes puis converties ;\n-- une valeur écrite en binaire (Bytes.toBytes(long)) exigerait le suffixe #b dans le mapping\nSELECT categorie, COUNT(*) AS produits, SUM(quantite) AS stock_total\nFROM tp10.catalogue_hbase\nGROUP BY categorie\nORDER BY produits DESC;",
+      "user": "anonymous",
+      "dateUpdated": "2026-11-23 09:00:00.000",
+      "progress": 0,
+      "config": {
+        "tableHide": false,
+        "editorSetting": {
+          "language": "sql",
+          "editOnDblClick": false,
+          "completionKey": "TAB",
+          "completionSupport": true
+        },
+        "colWidth": 12.0,
+        "editorMode": "ace/mode/sql",
+        "fontSize": 9.0,
+        "editorHide": false,
+        "title": true,
+        "results": {},
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1795824000012_96490467",
+      "id": "20261123-090012_096490467",
+      "dateCreated": "2026-11-23 09:00:00.000",
+      "status": "READY"
+    },
+    {
+      "title": "Questions",
+      "text": "%md\n**Questions**\n\n1. Pourquoi un chargement massif par l'API (`Put`) est-il plus lent et plus risqué pour les RegionServers qu'un bulk load ?\n2. Que se passerait-il si la table n'était pas pré-découpée ?\n3. Les écritures d'un bulk load passent-elles par le WAL ? Quelle conséquence pour la réplication HBase entre clusters ?\n4. Quelles sont les trois façons d'interroger HBase en SQL, et laquelle choisir pour des tableaux de bord ?",
+      "user": "anonymous",
+      "dateUpdated": "2026-11-23 09:00:00.000",
+      "progress": 0,
+      "config": {
+        "tableHide": false,
+        "editorSetting": {
+          "language": "markdown",
+          "editOnDblClick": true,
+          "completionKey": "TAB",
+          "completionSupport": false
+        },
+        "colWidth": 12.0,
+        "editorMode": "ace/mode/markdown",
+        "fontSize": 9.0,
+        "editorHide": true,
+        "title": true,
+        "results": {},
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1795824000013_22724784",
+      "id": "20261123-090013_022724784",
+      "dateCreated": "2026-11-23 09:00:00.000",
+      "status": "FINISHED",
+      "results": {
+        "code": "SUCCESS",
+        "msg": [
+          {
+            "type": "HTML",
+            "data": "<div class=\"markdown-body\">\n<p><strong>Questions</strong></p>\n<ol>\n<li>Pourquoi un chargement massif par l'API (<code>Put</code>) est-il plus lent et plus risqué pour les RegionServers qu'un bulk load ?</li>\n<li>Que se passerait-il si la table n'était pas pré-découpée ?</li>\n<li>Les écritures d'un bulk load passent-elles par le WAL ? Quelle conséquence pour la réplication HBase entre clusters ?</li>\n<li>Quelles sont les trois façons d'interroger HBase en SQL, et laquelle choisir pour des tableaux de bord ?</li>\n</ol>\n</div>"
+          }
+        ]
+      },
+      "dateStarted": "2026-11-23 09:00:00.000",
+      "dateFinished": "2026-11-23 09:00:00.000"
+    },
+    {
+      "title": "Réponses",
+      "text": "%md\n**Réponses**\n\n1. Chaque `Put` traverse le WAL, la MemStore, provoque des flushes puis des compactions : charge CPU, disque et mémoire sur les RegionServers, qui servent aussi les lectures. Le bulk load fait tout le travail dans un job à part et livre des fichiers finis.\n2. Une seule région, donc un seul reducer et un seul RegionServer ; la région grossirait et serait coupée pendant ou après le chargement (*split storm*).\n3. Non : les HFiles sont rattachés sans WAL. La réplication HBase, qui s'appuie sur le WAL, ne les voit pas, sauf à activer la réplication des bulk loads (`hbase.replication.bulkload.enabled`).\n4. Export batch vers des fichiers + table Hive/Impala (TP3, le plus simple et le plus rapide à lire) ; table fédérée `HBaseStorageHandler` (données fraîches, mais chaque requête balaie HBase) ; Apache Phoenix (SQL natif, index secondaires). Pour des tableaux de bord : export périodique en Parquet, ou Phoenix si la fraîcheur est indispensable.",
+      "user": "anonymous",
+      "dateUpdated": "2026-11-23 09:00:00.000",
+      "progress": 0,
+      "config": {
+        "tableHide": false,
+        "editorSetting": {
+          "language": "markdown",
+          "editOnDblClick": true,
+          "completionKey": "TAB",
+          "completionSupport": false
+        },
+        "colWidth": 12.0,
+        "editorMode": "ace/mode/markdown",
+        "fontSize": 9.0,
+        "editorHide": true,
+        "title": true,
+        "results": {},
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1795824000014_780144096",
+      "id": "20261123-090014_780144096",
+      "dateCreated": "2026-11-23 09:00:00.000",
+      "status": "FINISHED",
+      "results": {
+        "code": "SUCCESS",
+        "msg": [
+          {
+            "type": "HTML",
+            "data": "<div class=\"markdown-body\">\n<p><strong>Réponses</strong></p>\n<ol>\n<li>Chaque <code>Put</code> traverse le WAL, la MemStore, provoque des flushes puis des compactions : charge CPU, disque et mémoire sur les RegionServers, qui servent aussi les lectures. Le bulk load fait tout le travail dans un job à part et livre des fichiers finis.</li>\n<li>Une seule région, donc un seul reducer et un seul RegionServer ; la région grossirait et serait coupée pendant ou après le chargement (<em>split storm</em>).</li>\n<li>Non : les HFiles sont rattachés sans WAL. La réplication HBase, qui s'appuie sur le WAL, ne les voit pas, sauf à activer la réplication des bulk loads (<code>hbase.replication.bulkload.enabled</code>).</li>\n<li>Export batch vers des fichiers + table Hive/Impala (TP3, le plus simple et le plus rapide à lire) ; table fédérée <code>HBaseStorageHandler</code> (données fraîches, mais chaque requête balaie HBase) ; Apache Phoenix (SQL natif, index secondaires). Pour des tableaux de bord : export périodique en Parquet, ou Phoenix si la fraîcheur est indispensable.</li>\n</ol>\n</div>"
+          }
+        ]
+      },
+      "dateStarted": "2026-11-23 09:00:00.000",
+      "dateFinished": "2026-11-23 09:00:00.000"
+    },
+    {
+      "title": "Contrôle",
+      "text": "%md\n### Contrôle des critères de réussite",
+      "user": "anonymous",
+      "dateUpdated": "2026-11-23 09:00:00.000",
+      "progress": 0,
+      "config": {
+        "tableHide": false,
+        "editorSetting": {
+          "language": "markdown",
+          "editOnDblClick": true,
+          "completionKey": "TAB",
+          "completionSupport": false
+        },
+        "colWidth": 12.0,
+        "editorMode": "ace/mode/markdown",
+        "fontSize": 9.0,
+        "editorHide": true,
+        "title": true,
+        "results": {},
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1795824000015_805571078",
+      "id": "20261123-090015_805571078",
+      "dateCreated": "2026-11-23 09:00:00.000",
+      "status": "FINISHED",
+      "results": {
+        "code": "SUCCESS",
+        "msg": [
+          {
+            "type": "HTML",
+            "data": "<div class=\"markdown-body\">\n<h3>Contrôle des critères de réussite</h3>\n</div>"
+          }
+        ]
+      },
+      "dateStarted": "2026-11-23 09:00:00.000",
+      "dateFinished": "2026-11-23 09:00:00.000"
+    },
+    {
+      "title": "Contrôle automatique",
+      "text": "%python\nimport happybase, re\ndef ok(m): print(\"  [ OK ]\", m)\ndef ko(m): print(\"  [ KO ]\", m)\ntxt = open(\"/tmp/hdd/tp10/chargement.txt\", encoding=\"utf-8\", errors=\"replace\").read() if __import__(\"os\").path.exists(\"/tmp/hdd/tp10/chargement.txt\") else \"\"\n(ok if \"IMPORTTSV_RC=0\" in txt else ko)(\"ImportTsv terminé sans erreur\")\nm = re.search(r\"Bad Lines=(\\d+)\", txt)\nif m:\n    (ok if m.group(1) == \"0\" else ko)(f\"lignes rejetées par ImportTsv : {m.group(1)}\")\n(ok if \"BULKLOAD_RC=0\" in txt else ko)(\"completebulkload terminé sans erreur\")\nconn = happybase.Connection(\"hbase-thrift\", 9090, timeout=60000)\nt = conn.table(\"catalogue_bulk\")\nregions = t.regions()\n(ok if len(regions) == 4 else ko)(f\"{len(regions)} régions (4 attendues)\")\nn = sum(1 for _ in t.scan(filter=\"FirstKeyOnlyFilter() AND KeyOnlyFilter()\", batch_size=5000))\n(ok if n == 100000 else ko)(f\"{n} lignes lisibles (100 000 attendues)\")\nr = t.row(b\"P100000\")\n(ok if r.get(b\"info:libelle\") and r.get(b\"stock:quantite\") is not None else ko)(f\"P100000 : { {k.decode(): v.decode() for k, v in r.items()} }\")",
+      "user": "anonymous",
+      "dateUpdated": "2026-11-23 09:00:00.000",
+      "progress": 0,
+      "config": {
+        "tableHide": false,
+        "editorSetting": {
+          "language": "python",
+          "editOnDblClick": false,
+          "completionKey": "TAB",
+          "completionSupport": true
+        },
+        "colWidth": 12.0,
+        "editorMode": "ace/mode/python",
+        "fontSize": 9.0,
+        "editorHide": false,
+        "title": true,
+        "results": {},
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1795824000016_830068280",
+      "id": "20261123-090016_830068280",
+      "dateCreated": "2026-11-23 09:00:00.000",
+      "status": "READY"
+    }
+  ],
+  "name": "TP10 - Optionnel - HBase chargement massif et SQL",
+  "id": "2HD10CORX",
+  "defaultInterpreterGroup": "spark",
+  "version": "0.12.1",
+  "noteParams": {},
+  "noteForms": {},
+  "angularObjects": {},
+  "config": {
+    "isZeppelinNotebookCronEnable": false,
+    "looknfeel": "default",
+    "personalizedMode": "false"
+  },
+  "info": {},
+  "path": "/HDD/2 - Corriges/TP10 - Optionnel - HBase chargement massif et SQL"
+}
