@@ -34,7 +34,7 @@ Construire les images une fois, puis les distribuer :
 ```bash
 cd ~/HDD
 rm hdd-images.tgz
-docker save $(docker images --format '{{.Repository}}:{{.Tag}}' | grep -E '^hdd-lab|apache/impala|postgres|zookeeper') | gzip > hdd-images.tgz
+docker save $(docker images --format '{{.Repository}}:{{.Tag}}' | grep -E '^hdd-lab|apache/impala|postgres|zookeeper') | gzip > /home/user/HDD/hdd-images.tgz
 # sur chaque poste :  gunzip -c hdd-images.tgz | docker load
 ```
 
