@@ -104,7 +104,7 @@ Distribuer les **énoncés** (*1 - Enonces*) ; les **corrigés** (*2 - Corriges*
 | TP6 — API Java HDFS | TP1 (ch. 2) | 45 min | `zeppelin` | code Java et contrôles validés en local ; blocs multiples et ACL à valider sur la pile |
 | TP7 — MapReduce avancé | TP1 (ch. 3) | 1 h 15 | `zeppelin` | corrigé exécuté de bout en bout en `LocalJobRunner` : valeurs de `attendus_optionnels.json` retrouvées |
 | TP8 — Chaînage et Airflow | TP7 ou TP2 (ch. 3) | 45 min | `zeppelin` | `JobControl` exécuté en local ; DAG chargé sans erreur par Airflow 3.1 (`DagBag`) |
-| TP9 — Formats, ACID, Iceberg | TP4 (ch. 6) | 1 h 15 | `zeppelin` | clients JDBC compilés ; **HiveQL à valider sur la pile** (ACID, compaction, Iceberg) |
+| TP9 — Formats, ACID, Iceberg | TP4 (ch. 6) | 1 h 15 | `zeppelin` | clients JDBC compilés ; **HiveQL à valider sur la pile** (compaction B.8 à B.10 corrigée après un premier essai sur la pile, Iceberg) |
 | TP10 — HBase bulk load | TP3 (ch. 4) | 45 min | `zeppelin`, `hbase` | génération des données validée ; **ImportTsv et `completebulkload` à valider sur la pile** |
 | TP11 — Spark JDBC | TP5 (ch. 2) | 30 min | `zeppelin`, `spark`, `jdbc` | extraction complète et incrémentale validée avec Spark 4 et PostgreSQL 16 hors conteneurs ; à valider sur la pile |
 
@@ -133,7 +133,10 @@ Les notebooks des TP6 à TP11 n'apparaissent dans Zeppelin qu'après reconstruct
 ### TP9 — Formats, ACID et Iceberg
 
 - Les tailles mesurées dépendent des versions : l'ordre attendu est TEXTFILE > gzip > Parquet Snappy ≥ ORC ZSTD. Le jeu de mesure fait 722 840 lignes (20 copies de `clients_propres`, qui applique des règles plus simples que le TP1 : 36 142 lignes au lieu de 36 025).
-- ACID : `hive.support.concurrency`, `DbTxnManager` et un thread de compaction (`hive.compactor.worker.threads=1`) sont déjà dans `hive-conf/hive-site.xml`. La compaction majeure est asynchrone : `SHOW COMPACTIONS` peut afficher `initiated` ou `working` quelques minutes.
+- ACID : `hive.support.concurrency`, `DbTxnManager` et un thread de compaction (`hive.compactor.worker.threads=1`) sont déjà dans `hive-conf/hive-site.xml`.
+- Compaction : `ALTER TABLE … COMPACT` **ne fonctionne pas dans le lab** (*Version information not found in metastore*). En Hive 4, HiveServer2 inscrit la demande directement dans la base du Metastore (`TxnStore`, connexion JDBC) ; celle du lab est une Derby embarquée, que seul le conteneur `metastore` peut ouvrir. Le TP passe par l'Initiator du Metastore : seuil `compactorthreshold.hive.compactor.delta.pct.threshold=0` sur la table, puis une écriture ; la compaction est programmée dans les 30 s (`hive.compactor.check.interval=30s`) et exécutée en requête Tez par le worker de HiveServer2 (`hive.compactor.crud.query.based=true`). Compter 1 à 3 minutes jusqu'à `succeeded`.
+- Si le lab tournait avant la mise à jour de `hive-conf/hive-site.xml` : `docker compose restart metastore hiveserver2` (le schéma Derby est conservé). Sans redémarrage, la compaction n'est programmée qu'au bout de 5 minutes et le worker tente un job MapReduce.
+- Pour que `ALTER TABLE … COMPACT` fonctionne comme en production, il faudrait un Metastore sur une base réseau (PostgreSQL) et la même connexion JDBC dans la configuration de HiveServer2.
 - Iceberg : le voyage dans le temps demande un identifiant d'instantané, lu dans la table de métadonnées `.snapshots`. L'énoncé le fait coller à la main (paragraphe C.3 bis) ; le corrigé le fait par `VoyageIceberg`.
 - En cas d'échec Iceberg (image Hive sans le module), garder la partie ACID et traiter Iceberg en démonstration commentée.
 

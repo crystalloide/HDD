@@ -53,6 +53,22 @@
     <name>hive.compactor.worker.threads</name>
     <value>1</value>
   </property>
+  <!-- Compaction des tables ACID (TP9 optionnel). Hive 4 : l'Initiator tourne dans le
+       Metastore, le worker dans HiveServer2 (hive.metastore.runworker.in=hs2 par défaut).
+       ALTER TABLE ... COMPACT ne fonctionne pas dans le lab : HiveServer2 écrit la demande
+       directement dans la base du Metastore, ici une Derby embarquée dans le conteneur
+       metastore. Les compactions sont donc programmées par l'Initiator :
+       passage toutes les 30 s (300 s par défaut) ... -->
+  <property>
+    <name>hive.compactor.check.interval</name>
+    <value>30s</value>
+  </property>
+  <!-- ... et exécutées par des requêtes Tez, comme toutes les requêtes du lab, plutôt que
+       par un job MapReduce lancé depuis HiveServer2. -->
+  <property>
+    <name>hive.compactor.crud.query.based</name>
+    <value>true</value>
+  </property>
 
   <property>
     <name>hive.metastore.event.db.notification.api.auth</name>

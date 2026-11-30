@@ -2,7 +2,7 @@
   "paragraphs": [
     {
       "title": "Présentation du TP",
-      "text": "%md\n## TP9 (optionnel) — Formats analytiques, compression, tables ACID et Apache Iceberg (Hive 4)\n\n**Objectif** : mesurer ce que coûtent et rapportent les formats de stockage, puis modifier des données « ligne à ligne » sur des fichiers immuables : tables **ACID** de Hive, puis table **Iceberg** avec historique et voyage dans le temps — utile au droit à l'effacement (RGPD).\n\nProgramme HDD : formats de fichiers, requêtage avec Hive, RGPD. Support : chapitre 1 (formats, compression, RGPD), chapitre 6 (Hive ACID, Iceberg). Durée indicative : 1 h 15, en autonomie.\n\n| Partie | Contenu |\n|---|---|\n| A. Formats | ≈ 720 000 lignes en texte, texte gzip, ORC Zstandard, Parquet Snappy : volumes et durées |\n| B. ACID | `UPDATE`, `DELETE`, `MERGE` sur une table ORC transactionnelle ; deltas et compaction |\n| C. Iceberg | instantanés, suppression, voyage dans le temps (`FOR SYSTEM_VERSION AS OF`) |\n\n**Critères de réussite** : les quatre tables ont le même contenu ; ORC et Parquet occupent plusieurs fois moins que le texte ; les modifications ACID sont visibles et la compaction est demandée ; la table Iceberg a 3 instantanés et le client supprimé reste visible dans le premier.\n\nPrérequis : socle (HDFS, YARN, Hive) + profil `zeppelin` ; profil `impala` facultatif (C.4). Base Hive : `tp9`. Zone HDFS : `/data/tp9`.",
+      "text": "%md\n## TP9 (optionnel) — Formats analytiques, compression, tables ACID et Apache Iceberg (Hive 4)\n\n**Objectif** : mesurer ce que coûtent et rapportent les formats de stockage, puis modifier des données « ligne à ligne » sur des fichiers immuables : tables **ACID** de Hive, puis table **Iceberg** avec historique et voyage dans le temps — utile au droit à l'effacement (RGPD).\n\nProgramme HDD : formats de fichiers, requêtage avec Hive, RGPD. Support : chapitre 1 (formats, compression, RGPD), chapitre 6 (Hive ACID, Iceberg). Durée indicative : 1 h 15, en autonomie.\n\n| Partie | Contenu |\n|---|---|\n| A. Formats | ≈ 720 000 lignes en texte, texte gzip, ORC Zstandard, Parquet Snappy : volumes et durées |\n| B. ACID | `UPDATE`, `DELETE`, `MERGE` sur une table ORC transactionnelle ; deltas et compaction |\n| C. Iceberg | instantanés, suppression, voyage dans le temps (`FOR SYSTEM_VERSION AS OF`) |\n\n**Critères de réussite** : les quatre tables ont le même contenu ; ORC et Parquet occupent plusieurs fois moins que le texte ; les modifications ACID sont visibles et une compaction majeure a réécrit la table dans un `base_…` ; la table Iceberg a 3 instantanés et le client supprimé reste visible dans le premier.\n\nPrérequis : socle (HDFS, YARN, Hive) + profil `zeppelin` ; profil `impala` facultatif (C.4). Base Hive : `tp9`. Zone HDFS : `/data/tp9`.",
       "user": "anonymous",
       "dateUpdated": "2026-11-23 09:00:00.000",
       "progress": 0,
@@ -38,7 +38,7 @@
         "msg": [
           {
             "type": "HTML",
-            "data": "<div class=\"markdown-body\">\n<h2>TP9 (optionnel) — Formats analytiques, compression, tables ACID et Apache Iceberg (Hive 4)</h2>\n<p><strong>Objectif</strong> : mesurer ce que coûtent et rapportent les formats de stockage, puis modifier des données « ligne à ligne » sur des fichiers immuables : tables <strong>ACID</strong> de Hive, puis table <strong>Iceberg</strong> avec historique et voyage dans le temps — utile au droit à l'effacement (RGPD).</p>\n<p>Programme HDD : formats de fichiers, requêtage avec Hive, RGPD. Support : chapitre 1 (formats, compression, RGPD), chapitre 6 (Hive ACID, Iceberg). Durée indicative : 1 h 15, en autonomie.</p>\n<table>\n<thead>\n<tr>\n<th>Partie</th>\n<th>Contenu</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>A. Formats</td>\n<td>≈ 720 000 lignes en texte, texte gzip, ORC Zstandard, Parquet Snappy : volumes et durées</td>\n</tr>\n<tr>\n<td>B. ACID</td>\n<td><code>UPDATE</code>, <code>DELETE</code>, <code>MERGE</code> sur une table ORC transactionnelle ; deltas et compaction</td>\n</tr>\n<tr>\n<td>C. Iceberg</td>\n<td>instantanés, suppression, voyage dans le temps (<code>FOR SYSTEM_VERSION AS OF</code>)</td>\n</tr>\n</tbody>\n</table>\n<p><strong>Critères de réussite</strong> : les quatre tables ont le même contenu ; ORC et Parquet occupent plusieurs fois moins que le texte ; les modifications ACID sont visibles et la compaction est demandée ; la table Iceberg a 3 instantanés et le client supprimé reste visible dans le premier.</p>\n<p>Prérequis : socle (HDFS, YARN, Hive) + profil <code>zeppelin</code> ; profil <code>impala</code> facultatif (C.4). Base Hive : <code>tp9</code>. Zone HDFS : <code>/data/tp9</code>.</p>\n</div>"
+            "data": "<div class=\"markdown-body\">\n<h2>TP9 (optionnel) — Formats analytiques, compression, tables ACID et Apache Iceberg (Hive 4)</h2>\n<p><strong>Objectif</strong> : mesurer ce que coûtent et rapportent les formats de stockage, puis modifier des données « ligne à ligne » sur des fichiers immuables : tables <strong>ACID</strong> de Hive, puis table <strong>Iceberg</strong> avec historique et voyage dans le temps — utile au droit à l'effacement (RGPD).</p>\n<p>Programme HDD : formats de fichiers, requêtage avec Hive, RGPD. Support : chapitre 1 (formats, compression, RGPD), chapitre 6 (Hive ACID, Iceberg). Durée indicative : 1 h 15, en autonomie.</p>\n<table>\n<thead>\n<tr>\n<th>Partie</th>\n<th>Contenu</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>A. Formats</td>\n<td>≈ 720 000 lignes en texte, texte gzip, ORC Zstandard, Parquet Snappy : volumes et durées</td>\n</tr>\n<tr>\n<td>B. ACID</td>\n<td><code>UPDATE</code>, <code>DELETE</code>, <code>MERGE</code> sur une table ORC transactionnelle ; deltas et compaction</td>\n</tr>\n<tr>\n<td>C. Iceberg</td>\n<td>instantanés, suppression, voyage dans le temps (<code>FOR SYSTEM_VERSION AS OF</code>)</td>\n</tr>\n</tbody>\n</table>\n<p><strong>Critères de réussite</strong> : les quatre tables ont le même contenu ; ORC et Parquet occupent plusieurs fois moins que le texte ; les modifications ACID sont visibles et une compaction majeure a réécrit la table dans un <code>base_…</code> ; la table Iceberg a 3 instantanés et le client supprimé reste visible dans le premier.</p>\n<p>Prérequis : socle (HDFS, YARN, Hive) + profil <code>zeppelin</code> ; profil <code>impala</code> facultatif (C.4). Base Hive : <code>tp9</code>. Zone HDFS : <code>/data/tp9</code>.</p>\n</div>"
           }
         ]
       },
@@ -568,7 +568,7 @@
     },
     {
       "title": "Partie B",
-      "text": "%md\n**À interpréter** : ORC et Parquet stockent par colonne (valeurs semblables côte à côte, encodage par dictionnaire, statistiques par bloc) : ils occupent plusieurs fois moins que le texte, et une requête qui ne lit que 2 colonnes sur 8 n'ouvre que ces colonnes. Le gzip réduit le texte mais un fichier `.gz` n'est **pas découpable** : une seule tâche par fichier, quelle que soit sa taille. Sur un aussi petit volume, les durées restent dominées par le lancement des tâches Tez : l'écart grandit avec les données.\n\n### Partie B — Tables transactionnelles (ACID)\n\nLes fichiers HDFS sont immuables. Une table ACID écrit chaque modification dans un nouveau répertoire `delta_…` (ou `delete_delta_…`) ; la lecture fusionne la base et les deltas ; la **compaction** réécrit le tout dans un nouveau `base_…`. Prérequis serveur (déjà réglés dans le lab) : `hive.support.concurrency=true`, `hive.txn.manager=…DbTxnManager`, `hive.compactor.worker.threads ≥ 1` ; format **ORC** obligatoire.",
+      "text": "%md\n**À interpréter** : ORC et Parquet stockent par colonne (valeurs semblables côte à côte, encodage par dictionnaire, statistiques par bloc) : ils occupent plusieurs fois moins que le texte, et une requête qui ne lit que 2 colonnes sur 8 n'ouvre que ces colonnes. Le gzip réduit le texte mais un fichier `.gz` n'est **pas découpable** : une seule tâche par fichier, quelle que soit sa taille. Sur un aussi petit volume, les durées restent dominées par le lancement des tâches Tez : l'écart grandit avec les données.\n\n### Partie B — Tables transactionnelles (ACID)\n\nLes fichiers HDFS sont immuables. Une table ACID écrit chaque modification dans un nouveau répertoire `delta_…` (ou `delete_delta_…`) ; la lecture fusionne la base et les deltas ; la **compaction** réécrit le tout dans un nouveau `base_…`. Prérequis serveur (déjà réglés dans le lab) : `hive.support.concurrency=true`, `hive.txn.manager=…DbTxnManager`, `hive.compactor.worker.threads ≥ 1` ; format **ORC** obligatoire. En Hive 4, l'**Initiator** (dans le Metastore) programme les compactions et le **worker** (dans HiveServer2) les exécute.",
       "user": "anonymous",
       "dateUpdated": "2026-11-23 09:00:00.000",
       "progress": 0,
@@ -604,7 +604,7 @@
         "msg": [
           {
             "type": "HTML",
-            "data": "<div class=\"markdown-body\">\n<p><strong>À interpréter</strong> : ORC et Parquet stockent par colonne (valeurs semblables côte à côte, encodage par dictionnaire, statistiques par bloc) : ils occupent plusieurs fois moins que le texte, et une requête qui ne lit que 2 colonnes sur 8 n'ouvre que ces colonnes. Le gzip réduit le texte mais un fichier <code>.gz</code> n'est <strong>pas découpable</strong> : une seule tâche par fichier, quelle que soit sa taille. Sur un aussi petit volume, les durées restent dominées par le lancement des tâches Tez : l'écart grandit avec les données.</p>\n<h3>Partie B — Tables transactionnelles (ACID)</h3>\n<p>Les fichiers HDFS sont immuables. Une table ACID écrit chaque modification dans un nouveau répertoire <code>delta_…</code> (ou <code>delete_delta_…</code>) ; la lecture fusionne la base et les deltas ; la <strong>compaction</strong> réécrit le tout dans un nouveau <code>base_…</code>. Prérequis serveur (déjà réglés dans le lab) : <code>hive.support.concurrency=true</code>, <code>hive.txn.manager=…DbTxnManager</code>, <code>hive.compactor.worker.threads ≥ 1</code> ; format <strong>ORC</strong> obligatoire.</p>\n</div>"
+            "data": "<div class=\"markdown-body\">\n<p><strong>À interpréter</strong> : ORC et Parquet stockent par colonne (valeurs semblables côte à côte, encodage par dictionnaire, statistiques par bloc) : ils occupent plusieurs fois moins que le texte, et une requête qui ne lit que 2 colonnes sur 8 n'ouvre que ces colonnes. Le gzip réduit le texte mais un fichier <code>.gz</code> n'est <strong>pas découpable</strong> : une seule tâche par fichier, quelle que soit sa taille. Sur un aussi petit volume, les durées restent dominées par le lancement des tâches Tez : l'écart grandit avec les données.</p>\n<h3>Partie B — Tables transactionnelles (ACID)</h3>\n<p>Les fichiers HDFS sont immuables. Une table ACID écrit chaque modification dans un nouveau répertoire <code>delta_…</code> (ou <code>delete_delta_…</code>) ; la lecture fusionne la base et les deltas ; la <strong>compaction</strong> réécrit le tout dans un nouveau <code>base_…</code>. Prérequis serveur (déjà réglés dans le lab) : <code>hive.support.concurrency=true</code>, <code>hive.txn.manager=…DbTxnManager</code>, <code>hive.compactor.worker.threads ≥ 1</code> ; format <strong>ORC</strong> obligatoire. En Hive 4, l'<strong>Initiator</strong> (dans le Metastore) programme les compactions et le <strong>worker</strong> (dans HiveServer2) les exécute.</p>\n</div>"
           }
         ]
       },
@@ -850,42 +850,8 @@
       "status": "READY"
     },
     {
-      "title": "B.8 compaction majeure : fusion des répertoires delta_ et delete_delta_ dans un base_",
-      "text": "%hive\nALTER TABLE tp9.clients_acid COMPACT 'major';\nSHOW COMPACTIONS;",
-      "user": "anonymous",
-      "dateUpdated": "2026-11-23 09:00:00.000",
-      "progress": 0,
-      "config": {
-        "tableHide": false,
-        "editorSetting": {
-          "language": "sql",
-          "editOnDblClick": false,
-          "completionKey": "TAB",
-          "completionSupport": true
-        },
-        "colWidth": 12.0,
-        "editorMode": "ace/mode/sql",
-        "fontSize": 9.0,
-        "editorHide": false,
-        "title": true,
-        "results": {},
-        "enabled": true
-      },
-      "settings": {
-        "params": {},
-        "forms": {}
-      },
-      "apps": [],
-      "runtimeInfos": {},
-      "progressUpdateIntervalMs": 500,
-      "jobName": "paragraph_1795824000025_732619243",
-      "id": "20261123-090025_732619243",
-      "dateCreated": "2026-11-23 09:00:00.000",
-      "status": "READY"
-    },
-    {
-      "title": "Partie C",
-      "text": "%md\n**À observer** : `SHOW COMPACTIONS` affiche la demande (`initiated`, puis `working`, `ready for cleaning`, `succeeded`). La compaction est un job lancé en arrière-plan par le Metastore : relancer B.7 dans quelques minutes pour voir apparaître un `base_…` et disparaître les deltas.\n\n### Partie C — Apache Iceberg : historique et voyage dans le temps\n\nUne table Iceberg décrit son contenu par des fichiers de métadonnées : chaque écriture produit un **instantané** (*snapshot*). On peut lire la table « telle qu'elle était » : utile pour auditer… et rappel important pour le RGPD : une ligne supprimée reste dans les anciens instantanés tant qu'on ne les **expire** pas.",
+      "title": "B.8 Pourquoi pas ALTER TABLE COMPACT",
+      "text": "%md\n**Compaction dans le lab.** En production, on la demande par `ALTER TABLE tp9.clients_acid COMPACT 'major'`. Dans le lab, cette commande échoue avec *Version information not found in metastore* : HiveServer2 inscrit la demande **directement dans la base du Metastore** (il lui faut la connexion JDBC à cette base, comme dans un cluster de production), or celle du lab est une base Derby embarquée, accessible seulement depuis le conteneur `metastore`.\n\nOn passe donc par la voie automatique : l'**Initiator** du Metastore examine toutes les 30 s les tables modifiées et programme une compaction majeure quand la taille des deltas dépasse un pourcentage de la base (`hive.compactor.delta.pct.threshold`, 10 % par défaut). On abaisse ce seuil à 0 pour cette seule table, puis on fait une écriture pour qu'il la remarque.",
       "user": "anonymous",
       "dateUpdated": "2026-11-23 09:00:00.000",
       "progress": 0,
@@ -912,8 +878,8 @@
       "apps": [],
       "runtimeInfos": {},
       "progressUpdateIntervalMs": 500,
-      "jobName": "paragraph_1795824000026_882252080",
-      "id": "20261123-090026_882252080",
+      "jobName": "paragraph_1795824000025_732619243",
+      "id": "20261123-090025_732619243",
       "dateCreated": "2026-11-23 09:00:00.000",
       "status": "FINISHED",
       "results": {
@@ -921,7 +887,120 @@
         "msg": [
           {
             "type": "HTML",
-            "data": "<div class=\"markdown-body\">\n<p><strong>À observer</strong> : <code>SHOW COMPACTIONS</code> affiche la demande (<code>initiated</code>, puis <code>working</code>, <code>ready for cleaning</code>, <code>succeeded</code>). La compaction est un job lancé en arrière-plan par le Metastore : relancer B.7 dans quelques minutes pour voir apparaître un <code>base_…</code> et disparaître les deltas.</p>\n<h3>Partie C — Apache Iceberg : historique et voyage dans le temps</h3>\n<p>Une table Iceberg décrit son contenu par des fichiers de métadonnées : chaque écriture produit un <strong>instantané</strong> (<em>snapshot</em>). On peut lire la table « telle qu'elle était » : utile pour auditer… et rappel important pour le RGPD : une ligne supprimée reste dans les anciens instantanés tant qu'on ne les <strong>expire</strong> pas.</p>\n</div>"
+            "data": "<div class=\"markdown-body\">\n<p><strong>Compaction dans le lab.</strong> En production, on la demande par <code>ALTER TABLE tp9.clients_acid COMPACT 'major'</code>. Dans le lab, cette commande échoue avec <em>Version information not found in metastore</em> : HiveServer2 inscrit la demande <strong>directement dans la base du Metastore</strong> (il lui faut la connexion JDBC à cette base, comme dans un cluster de production), or celle du lab est une base Derby embarquée, accessible seulement depuis le conteneur <code>metastore</code>.</p>\n<p>On passe donc par la voie automatique : l'<strong>Initiator</strong> du Metastore examine toutes les 30 s les tables modifiées et programme une compaction majeure quand la taille des deltas dépasse un pourcentage de la base (<code>hive.compactor.delta.pct.threshold</code>, 10 % par défaut). On abaisse ce seuil à 0 pour cette seule table, puis on fait une écriture pour qu'il la remarque.</p>\n</div>"
+          }
+        ]
+      },
+      "dateStarted": "2026-11-23 09:00:00.000",
+      "dateFinished": "2026-11-23 09:00:00.000"
+    },
+    {
+      "title": "B.9 compaction majeure : fusion des répertoires delta_ et delete_delta_ dans un base_",
+      "text": "%hive\n-- En production : ALTER TABLE tp9.clients_acid COMPACT 'major'\n-- Dans le lab, cette commande échoue (notebook TP9, B.8) : la compaction est programmée\n-- par l'Initiator du Metastore. Seuil de la table abaissé à 0 : tout delta suffit.\nALTER TABLE tp9.clients_acid SET TBLPROPERTIES (\n  'compactorthreshold.hive.compactor.delta.pct.threshold' = '0');\n-- écriture témoin : l'Initiator n'examine que les tables modifiées depuis son dernier passage\nUPDATE tp9.clients_acid SET ca = ca WHERE id = 'C000001';",
+      "user": "anonymous",
+      "dateUpdated": "2026-11-23 09:00:00.000",
+      "progress": 0,
+      "config": {
+        "tableHide": false,
+        "editorSetting": {
+          "language": "sql",
+          "editOnDblClick": false,
+          "completionKey": "TAB",
+          "completionSupport": true
+        },
+        "colWidth": 12.0,
+        "editorMode": "ace/mode/sql",
+        "fontSize": 9.0,
+        "editorHide": false,
+        "title": true,
+        "results": {},
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1795824000026_882252080",
+      "id": "20261123-090026_882252080",
+      "dateCreated": "2026-11-23 09:00:00.000",
+      "status": "READY"
+    },
+    {
+      "title": "B.10 Suivre la compaction, puis les fichiers",
+      "text": "%sh\nSQL () { /opt/jdk17/bin/java -cp \"/opt/zeppelin/interpreter/jdbc/hive-jdbc-4.1.0-standalone.jar:/tmp/hdd/tp9/tp9.jar\" fr.orsys.hdd.tp9.SqlHive jdbc:hive2://hiveserver2:10000/default hive \"$@\" 2>/dev/null | grep -v '^>'; }\n# suivre la compaction : initiated -> working -> ready for cleaning -> succeeded (1 à 3 min)\nfor i in $(seq 1 32); do\n  e=$(SQL \"SHOW COMPACTIONS\" | awk -F'\\t' '$2==\"tp9\" && $3==\"clients_acid\" {e=$5\" \"$6} END {print e}')\n  echo \"$(date +%T)  tp9.clients_acid : ${e:-pas encore programmée}\"\n  case \"$e\" in *succeeded|*\"ready for cleaning\"|*failed|*\"did not initiate\"|*refused) break;; esac\n  sleep 15\ndone\nprintf 'id\\tbase\\ttable\\tpartition\\ttype\\tetat\\terreur\\n'\nSQL \"SHOW COMPACTIONS\" | awk -F'\\t' '$2==\"tp9\" && $3==\"clients_acid\"' | cut -f1-6,13\nhdfs dfs -ls \"$(cat /tmp/hdd/tp9/emplacement_acid.txt)\"",
+      "user": "anonymous",
+      "dateUpdated": "2026-11-23 09:00:00.000",
+      "progress": 0,
+      "config": {
+        "tableHide": false,
+        "editorSetting": {
+          "language": "sh",
+          "editOnDblClick": false,
+          "completionKey": "TAB",
+          "completionSupport": true
+        },
+        "colWidth": 12.0,
+        "editorMode": "ace/mode/sh",
+        "fontSize": 9.0,
+        "editorHide": false,
+        "title": true,
+        "results": {},
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1795824000027_103042922",
+      "id": "20261123-090027_103042922",
+      "dateCreated": "2026-11-23 09:00:00.000",
+      "status": "READY"
+    },
+    {
+      "title": "Partie C",
+      "text": "%md\n**À observer** : `SHOW COMPACTIONS` montre la demande de type `MAJOR` passer par `initiated`, `working` (requête Tez lancée par le worker de HiveServer2), `ready for cleaning` puis `succeeded`. Un nouveau répertoire `base_…` contient toute la table ; les anciens deltas disparaissent quand le **Cleaner** du Metastore est passé (relancer `hdfs dfs -ls` si besoin). Rien n'apparaît après 2 minutes : la configuration du lab n'a pas été rechargée (voir le guide formateur).\n\n### Partie C — Apache Iceberg : historique et voyage dans le temps\n\nUne table Iceberg décrit son contenu par des fichiers de métadonnées : chaque écriture produit un **instantané** (*snapshot*). On peut lire la table « telle qu'elle était » : utile pour auditer… et rappel important pour le RGPD : une ligne supprimée reste dans les anciens instantanés tant qu'on ne les **expire** pas.",
+      "user": "anonymous",
+      "dateUpdated": "2026-11-23 09:00:00.000",
+      "progress": 0,
+      "config": {
+        "tableHide": false,
+        "editorSetting": {
+          "language": "markdown",
+          "editOnDblClick": true,
+          "completionKey": "TAB",
+          "completionSupport": false
+        },
+        "colWidth": 12.0,
+        "editorMode": "ace/mode/markdown",
+        "fontSize": 9.0,
+        "editorHide": true,
+        "title": true,
+        "results": {},
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1795824000028_77537808",
+      "id": "20261123-090028_077537808",
+      "dateCreated": "2026-11-23 09:00:00.000",
+      "status": "FINISHED",
+      "results": {
+        "code": "SUCCESS",
+        "msg": [
+          {
+            "type": "HTML",
+            "data": "<div class=\"markdown-body\">\n<p><strong>À observer</strong> : <code>SHOW COMPACTIONS</code> montre la demande de type <code>MAJOR</code> passer par <code>initiated</code>, <code>working</code> (requête Tez lancée par le worker de HiveServer2), <code>ready for cleaning</code> puis <code>succeeded</code>. Un nouveau répertoire <code>base_…</code> contient toute la table ; les anciens deltas disparaissent quand le <strong>Cleaner</strong> du Metastore est passé (relancer <code>hdfs dfs -ls</code> si besoin). Rien n'apparaît après 2 minutes : la configuration du lab n'a pas été rechargée (voir le guide formateur).</p>\n<h3>Partie C — Apache Iceberg : historique et voyage dans le temps</h3>\n<p>Une table Iceberg décrit son contenu par des fichiers de métadonnées : chaque écriture produit un <strong>instantané</strong> (<em>snapshot</em>). On peut lire la table « telle qu'elle était » : utile pour auditer… et rappel important pour le RGPD : une ligne supprimée reste dans les anciens instantanés tant qu'on ne les <strong>expire</strong> pas.</p>\n</div>"
           }
         ]
       },
@@ -957,8 +1036,8 @@
       "apps": [],
       "runtimeInfos": {},
       "progressUpdateIntervalMs": 500,
-      "jobName": "paragraph_1795824000027_103042922",
-      "id": "20261123-090027_103042922",
+      "jobName": "paragraph_1795824000029_890521693",
+      "id": "20261123-090029_890521693",
       "dateCreated": "2026-11-23 09:00:00.000",
       "status": "READY"
     },
@@ -991,8 +1070,8 @@
       "apps": [],
       "runtimeInfos": {},
       "progressUpdateIntervalMs": 500,
-      "jobName": "paragraph_1795824000028_77537808",
-      "id": "20261123-090028_077537808",
+      "jobName": "paragraph_1795824000030_575869126",
+      "id": "20261123-090030_575869126",
       "dateCreated": "2026-11-23 09:00:00.000",
       "status": "READY"
     },
@@ -1025,8 +1104,8 @@
       "apps": [],
       "runtimeInfos": {},
       "progressUpdateIntervalMs": 500,
-      "jobName": "paragraph_1795824000029_890521693",
-      "id": "20261123-090029_890521693",
+      "jobName": "paragraph_1795824000031_400203906",
+      "id": "20261123-090031_400203906",
       "dateCreated": "2026-11-23 09:00:00.000",
       "status": "READY"
     },
@@ -1059,8 +1138,8 @@
       "apps": [],
       "runtimeInfos": {},
       "progressUpdateIntervalMs": 500,
-      "jobName": "paragraph_1795824000030_575869126",
-      "id": "20261123-090030_575869126",
+      "jobName": "paragraph_1795824000032_950605238",
+      "id": "20261123-090032_950605238",
       "dateCreated": "2026-11-23 09:00:00.000",
       "status": "READY"
     },
@@ -1093,8 +1172,8 @@
       "apps": [],
       "runtimeInfos": {},
       "progressUpdateIntervalMs": 500,
-      "jobName": "paragraph_1795824000031_400203906",
-      "id": "20261123-090031_400203906",
+      "jobName": "paragraph_1795824000033_139738659",
+      "id": "20261123-090033_139738659",
       "dateCreated": "2026-11-23 09:00:00.000",
       "status": "READY"
     },
@@ -1127,8 +1206,8 @@
       "apps": [],
       "runtimeInfos": {},
       "progressUpdateIntervalMs": 500,
-      "jobName": "paragraph_1795824000032_950605238",
-      "id": "20261123-090032_950605238",
+      "jobName": "paragraph_1795824000034_728853963",
+      "id": "20261123-090034_728853963",
       "dateCreated": "2026-11-23 09:00:00.000",
       "status": "READY"
     },
@@ -1161,8 +1240,8 @@
       "apps": [],
       "runtimeInfos": {},
       "progressUpdateIntervalMs": 500,
-      "jobName": "paragraph_1795824000033_139738659",
-      "id": "20261123-090033_139738659",
+      "jobName": "paragraph_1795824000035_244531539",
+      "id": "20261123-090035_244531539",
       "dateCreated": "2026-11-23 09:00:00.000",
       "status": "FINISHED",
       "results": {
@@ -1206,8 +1285,8 @@
       "apps": [],
       "runtimeInfos": {},
       "progressUpdateIntervalMs": 500,
-      "jobName": "paragraph_1795824000034_728853963",
-      "id": "20261123-090034_728853963",
+      "jobName": "paragraph_1795824000036_440553294",
+      "id": "20261123-090036_440553294",
       "dateCreated": "2026-11-23 09:00:00.000",
       "status": "FINISHED",
       "results": {
@@ -1251,8 +1330,8 @@
       "apps": [],
       "runtimeInfos": {},
       "progressUpdateIntervalMs": 500,
-      "jobName": "paragraph_1795824000035_244531539",
-      "id": "20261123-090035_244531539",
+      "jobName": "paragraph_1795824000037_645859912",
+      "id": "20261123-090037_645859912",
       "dateCreated": "2026-11-23 09:00:00.000",
       "status": "FINISHED",
       "results": {
@@ -1269,7 +1348,7 @@
     },
     {
       "title": "Contrôle automatique",
-      "text": "%sh\nok () { printf \"  [ OK ] %s\\n\" \"$1\"; }; ko () { printf \"  [ KO ] %s\\n\" \"$1\"; }\nSQL () { /opt/jdk17/bin/java -cp \"/opt/zeppelin/interpreter/jdbc/hive-jdbc-4.1.0-standalone.jar:/tmp/hdd/tp9/tp9.jar\" fr.orsys.hdd.tp9.SqlHive jdbc:hive2://hiveserver2:10000/default hive \"$@\" 2>/dev/null | grep -v '^>'; }\nn=$(SQL \"SELECT COUNT(*) FROM tp9.ventes_csv\"); echo \"  lignes du jeu de mesure : $n\"\n[ \"${n:-0}\" -gt 700000 ] && ok \"jeu de mesure construit (≈ 720 000 lignes)\" || ko \"jeu de mesure (A.2)\"\ngrep -q 'resultats_identiques=true' /tmp/hdd/tp9/mesures.txt 2>/dev/null && ok \"quatre formats, mêmes résultats\" || ko \"mesures (A.12)\"\nt=$(awk '$1==\"csv\"{print $2}' /tmp/hdd/tp9/tailles.txt 2>/dev/null); o=$(awk '$1==\"orc_zstd\"{print $2}' /tmp/hdd/tp9/tailles.txt 2>/dev/null)\np=$(awk '$1==\"parquet_snappy\"{print $2}' /tmp/hdd/tp9/tailles.txt 2>/dev/null)\n[ -n \"$o\" ] && [ -n \"$p\" ] && [ \"$((o * 3))\" -lt \"$t\" ] && [ \"$((p * 2))\" -lt \"$t\" ] && ok \"ORC et Parquet nettement plus compacts que le texte\" || ko \"volumes (A.7)\"\nhdfs dfs -ls /data/tp9/formats/csv_gz 2>/dev/null | grep -q '\\.gz$' && ok \"fichiers .gz produits\" || ko \"compression gzip (A.3)\"\na=$(SQL \"SELECT id, ville FROM tp9.clients_acid WHERE id IN ('C000001','C000002','C000003','C000043','C999001') ORDER BY id\" | tr '\\t' ':' | paste -sd'|')\necho \"  état ACID : $a\"\n[ \"$a\" = \"C000001:NANTES|C000002:LILLE|C999001:DIJON\" ] && ok \"UPDATE, DELETE et MERGE appliqués\" || ko \"modifications ACID (B.3 à B.5)\"\nSQL \"SHOW COMPACTIONS\" | grep -q 'clients_acid' && ok \"compaction demandée sur clients_acid\" || ko \"compaction (B.8)\"\ngrep -q 'HDD_ICEBERG instantanes=3' /tmp/hdd/tp9/iceberg.txt 2>/dev/null && ok \"Iceberg : 3 instantanés\" || ko \"instantanés Iceberg (C.1 et C.2)\"\nhead -1 /tmp/hdd/tp9/iceberg.txt 2>/dev/null | grep -q 'C000044_present=oui' && grep 'etat_courant' /tmp/hdd/tp9/iceberg.txt >/dev/null \\\n  && ok \"voyage dans le temps : C000044 visible dans le 1er instantané\" || ko \"voyage dans le temps (C.4)\"",
+      "text": "%sh\nok () { printf \"  [ OK ] %s\\n\" \"$1\"; }; ko () { printf \"  [ KO ] %s\\n\" \"$1\"; }\nSQL () { /opt/jdk17/bin/java -cp \"/opt/zeppelin/interpreter/jdbc/hive-jdbc-4.1.0-standalone.jar:/tmp/hdd/tp9/tp9.jar\" fr.orsys.hdd.tp9.SqlHive jdbc:hive2://hiveserver2:10000/default hive \"$@\" 2>/dev/null | grep -v '^>'; }\nn=$(SQL \"SELECT COUNT(*) FROM tp9.ventes_csv\"); echo \"  lignes du jeu de mesure : $n\"\n[ \"${n:-0}\" -gt 700000 ] && ok \"jeu de mesure construit (≈ 720 000 lignes)\" || ko \"jeu de mesure (A.2)\"\ngrep -q 'resultats_identiques=true' /tmp/hdd/tp9/mesures.txt 2>/dev/null && ok \"quatre formats, mêmes résultats\" || ko \"mesures (A.12)\"\nt=$(awk '$1==\"csv\"{print $2}' /tmp/hdd/tp9/tailles.txt 2>/dev/null); o=$(awk '$1==\"orc_zstd\"{print $2}' /tmp/hdd/tp9/tailles.txt 2>/dev/null)\np=$(awk '$1==\"parquet_snappy\"{print $2}' /tmp/hdd/tp9/tailles.txt 2>/dev/null)\n[ -n \"$o\" ] && [ -n \"$p\" ] && [ \"$((o * 3))\" -lt \"$t\" ] && [ \"$((p * 2))\" -lt \"$t\" ] && ok \"ORC et Parquet nettement plus compacts que le texte\" || ko \"volumes (A.7)\"\nhdfs dfs -ls /data/tp9/formats/csv_gz 2>/dev/null | grep -q '\\.gz$' && ok \"fichiers .gz produits\" || ko \"compression gzip (A.3)\"\na=$(SQL \"SELECT id, ville FROM tp9.clients_acid WHERE id IN ('C000001','C000002','C000003','C000043','C999001') ORDER BY id\" | tr '\\t' ':' | paste -sd'|')\necho \"  état ACID : $a\"\n[ \"$a\" = \"C000001:NANTES|C000002:LILLE|C999001:DIJON\" ] && ok \"UPDATE, DELETE et MERGE appliqués\" || ko \"modifications ACID (B.3 à B.5)\"\ne=$(SQL \"SHOW COMPACTIONS\" | awk -F'\\t' '$2==\"tp9\" && $3==\"clients_acid\" {e=$6} END {print e}')\ncase \"$e\" in\n  succeeded|\"ready for cleaning\") ok \"compaction majeure de clients_acid : $e\" ;;\n  initiated|working) ko \"compaction de clients_acid encore en cours ($e) : relancer le contrôle\" ;;\n  *) ko \"compaction de clients_acid (B.9 et B.10) : ${e:-aucune}\" ;;\nesac\ngrep -q 'HDD_ICEBERG instantanes=3' /tmp/hdd/tp9/iceberg.txt 2>/dev/null && ok \"Iceberg : 3 instantanés\" || ko \"instantanés Iceberg (C.1 et C.2)\"\nhead -1 /tmp/hdd/tp9/iceberg.txt 2>/dev/null | grep -q 'C000044_present=oui' && grep 'etat_courant' /tmp/hdd/tp9/iceberg.txt >/dev/null \\\n  && ok \"voyage dans le temps : C000044 visible dans le 1er instantané\" || ko \"voyage dans le temps (C.4)\"",
       "user": "anonymous",
       "dateUpdated": "2026-11-23 09:00:00.000",
       "progress": 0,
@@ -1296,8 +1375,8 @@
       "apps": [],
       "runtimeInfos": {},
       "progressUpdateIntervalMs": 500,
-      "jobName": "paragraph_1795824000036_440553294",
-      "id": "20261123-090036_440553294",
+      "jobName": "paragraph_1795824000038_407090725",
+      "id": "20261123-090038_407090725",
       "dateCreated": "2026-11-23 09:00:00.000",
       "status": "READY"
     }

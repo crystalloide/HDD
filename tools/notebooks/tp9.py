@@ -51,7 +51,7 @@ Programme HDD : formats de fichiers, requêtage avec Hive, RGPD. Support : chapi
 | B. ACID | `UPDATE`, `DELETE`, `MERGE` sur une table ORC transactionnelle ; deltas et compaction |
 | C. Iceberg | instantanés, suppression, voyage dans le temps (`FOR SYSTEM_VERSION AS OF`) |
 
-**Critères de réussite** : les quatre tables ont le même contenu ; ORC et Parquet occupent plusieurs fois moins que le texte ; les modifications ACID sont visibles et la compaction est demandée ; la table Iceberg a 3 instantanés et le client supprimé reste visible dans le premier.
+**Critères de réussite** : les quatre tables ont le même contenu ; ORC et Parquet occupent plusieurs fois moins que le texte ; les modifications ACID sont visibles et une compaction majeure a réécrit la table dans un `base_…` ; la table Iceberg a 3 instantanés et le client supprimé reste visible dans le premier.
 
 Prérequis : socle (HDFS, YARN, Hive) + profil `zeppelin` ; profil `impala` facultatif (C.4). Base Hive : `tp9`. Zone HDFS : `{Z}`.
 """, title="Présentation du TP"),
@@ -109,7 +109,7 @@ md("""
 
 ### Partie B — Tables transactionnelles (ACID)
 
-Les fichiers HDFS sont immuables. Une table ACID écrit chaque modification dans un nouveau répertoire `delta_…` (ou `delete_delta_…`) ; la lecture fusionne la base et les deltas ; la **compaction** réécrit le tout dans un nouveau `base_…`. Prérequis serveur (déjà réglés dans le lab) : `hive.support.concurrency=true`, `hive.txn.manager=…DbTxnManager`, `hive.compactor.worker.threads ≥ 1` ; format **ORC** obligatoire.
+Les fichiers HDFS sont immuables. Une table ACID écrit chaque modification dans un nouveau répertoire `delta_…` (ou `delete_delta_…`) ; la lecture fusionne la base et les deltas ; la **compaction** réécrit le tout dans un nouveau `base_…`. Prérequis serveur (déjà réglés dans le lab) : `hive.support.concurrency=true`, `hive.txn.manager=…DbTxnManager`, `hive.compactor.worker.threads ≥ 1` ; format **ORC** obligatoire. En Hive 4, l'**Initiator** (dans le Metastore) programme les compactions et le **worker** (dans HiveServer2) les exécute.
 """, title="Partie B"),
 
 code("hive", bloc(ACID, 1), title="B.1 " + titre(ACID, 1),
@@ -132,10 +132,28 @@ code("hive", bloc(ACID, 5), title="B.6 " + titre(ACID, 5)),
 code("sh", f"""
 hdfs dfs -ls "$(cat {W}/emplacement_acid.txt)"
 """, title="B.7 Les fichiers après modification : base + deltas"),
-code("hive", bloc(ACID, 6), title="B.8 " + titre(ACID, 6)),
+md("""
+**Compaction dans le lab.** En production, on la demande par `ALTER TABLE tp9.clients_acid COMPACT 'major'`. Dans le lab, cette commande échoue avec *Version information not found in metastore* : HiveServer2 inscrit la demande **directement dans la base du Metastore** (il lui faut la connexion JDBC à cette base, comme dans un cluster de production), or celle du lab est une base Derby embarquée, accessible seulement depuis le conteneur `metastore`.
+
+On passe donc par la voie automatique : l'**Initiator** du Metastore examine toutes les 30 s les tables modifiées et programme une compaction majeure quand la taille des deltas dépasse un pourcentage de la base (`hive.compactor.delta.pct.threshold`, 10 % par défaut). On abaisse ce seuil à 0 pour cette seule table, puis on fait une écriture pour qu'il la remarque.
+""", title="B.8 Pourquoi pas ALTER TABLE COMPACT"),
+code("hive", bloc(ACID, 6), title="B.9 " + titre(ACID, 6)),
+code("sh", f"""
+SQL () {{ {JDBC} fr.orsys.hdd.tp9.SqlHive {URL} hive "$@" 2>/dev/null | grep -v '^>'; }}
+# suivre la compaction : initiated -> working -> ready for cleaning -> succeeded (1 à 3 min)
+for i in $(seq 1 32); do
+  e=$(SQL "SHOW COMPACTIONS" | awk -F'\\t' '$2=="tp9" && $3=="clients_acid" {{e=$5" "$6}} END {{print e}}')
+  echo "$(date +%T)  tp9.clients_acid : ${{e:-pas encore programmée}}"
+  case "$e" in *succeeded|*"ready for cleaning"|*failed|*"did not initiate"|*refused) break;; esac
+  sleep 15
+done
+printf 'id\\tbase\\ttable\\tpartition\\ttype\\tetat\\terreur\\n'
+SQL "SHOW COMPACTIONS" | awk -F'\\t' '$2=="tp9" && $3=="clients_acid"' | cut -f1-6,13
+hdfs dfs -ls "$(cat {W}/emplacement_acid.txt)"
+""", title="B.10 Suivre la compaction, puis les fichiers"),
 
 md("""
-**À observer** : `SHOW COMPACTIONS` affiche la demande (`initiated`, puis `working`, `ready for cleaning`, `succeeded`). La compaction est un job lancé en arrière-plan par le Metastore : relancer B.7 dans quelques minutes pour voir apparaître un `base_…` et disparaître les deltas.
+**À observer** : `SHOW COMPACTIONS` montre la demande de type `MAJOR` passer par `initiated`, `working` (requête Tez lancée par le worker de HiveServer2), `ready for cleaning` puis `succeeded`. Un nouveau répertoire `base_…` contient toute la table ; les anciens deltas disparaissent quand le **Cleaner** du Metastore est passé (relancer `hdfs dfs -ls` si besoin). Rien n'apparaît après 2 minutes : la configuration du lab n'a pas été rechargée (voir le guide formateur).
 
 ### Partie C — Apache Iceberg : historique et voyage dans le temps
 
@@ -202,7 +220,12 @@ hdfs dfs -ls {Z}/formats/csv_gz 2>/dev/null | grep -q '\\.gz$' && ok "fichiers .
 a=$(SQL "SELECT id, ville FROM tp9.clients_acid WHERE id IN ('C000001','C000002','C000003','C000043','C999001') ORDER BY id" | tr '\\t' ':' | paste -sd'|')
 echo "  état ACID : $a"
 [ "$a" = "C000001:NANTES|C000002:LILLE|C999001:DIJON" ] && ok "UPDATE, DELETE et MERGE appliqués" || ko "modifications ACID (B.3 à B.5)"
-SQL "SHOW COMPACTIONS" | grep -q 'clients_acid' && ok "compaction demandée sur clients_acid" || ko "compaction (B.8)"
+e=$(SQL "SHOW COMPACTIONS" | awk -F'\\t' '$2=="tp9" && $3=="clients_acid" {{e=$6}} END {{print e}}')
+case "$e" in
+  succeeded|"ready for cleaning") ok "compaction majeure de clients_acid : $e" ;;
+  initiated|working) ko "compaction de clients_acid encore en cours ($e) : relancer le contrôle" ;;
+  *) ko "compaction de clients_acid (B.9 et B.10) : ${{e:-aucune}}" ;;
+esac
 grep -q 'HDD_ICEBERG instantanes=3' {W}/iceberg.txt 2>/dev/null && ok "Iceberg : 3 instantanés" || ko "instantanés Iceberg (C.1 et C.2)"
 head -1 {W}/iceberg.txt 2>/dev/null | grep -q 'C000044_present=oui' && grep 'etat_courant' {W}/iceberg.txt >/dev/null \\
   && ok "voyage dans le temps : C000044 visible dans le 1er instantané" || ko "voyage dans le temps (C.4)"
