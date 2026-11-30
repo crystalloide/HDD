@@ -106,7 +106,7 @@ Distribuer les **énoncés** (*1 - Enonces*) ; les **corrigés** (*2 - Corriges*
 | TP8 — Chaînage et Airflow | TP7 ou TP2 (ch. 3) | 45 min | `zeppelin` | `JobControl` exécuté en local ; DAG chargé sans erreur par Airflow 3.1 (`DagBag`) |
 | TP9 — Formats, ACID, Iceberg | TP4 (ch. 6) | 1 h 15 | `zeppelin` | clients JDBC compilés ; **HiveQL à valider sur la pile** (compaction B.8 à B.10 corrigée après un premier essai sur la pile, Iceberg) |
 | TP10 — HBase bulk load | TP3 (ch. 4) | 45 min | `zeppelin`, `hbase` | génération des données validée ; **ImportTsv et `completebulkload` à valider sur la pile** |
-| TP11 — Spark JDBC | TP5 (ch. 2) | 30 min | `zeppelin`, `spark`, `jdbc` | extraction complète et incrémentale validée avec Spark 4 et PostgreSQL 16 hors conteneurs ; à valider sur la pile |
+| TP11 — Spark JDBC | TP5 (ch. 2) | 30 min | `zeppelin`, `spark`, `jdbc` | base source validée sur PostgreSQL 16 ; extraction complète et incrémentale validée avec Spark 4 sur une base Derby, **pas encore avec le pilote PostgreSQL** ; à valider sur la pile |
 
 « À valider sur la pile » : le code a été écrit pour les versions du lab et relu, mais il n'a pas pu être exécuté sur le cluster Docker lors de sa rédaction. Faire un passage complet du corrigé avant la première session.
 
@@ -150,7 +150,7 @@ Les notebooks des TP6 à TP11 n'apparaissent dans Zeppelin qu'après reconstruct
 
 - Démarrer la base avant le TP : `docker compose --profile full --profile jdbc up -d crm-db`, puis attendre l'état `healthy` (la base est remplie au premier démarrage).
 - `docker compose logs crm-db` montre les 4 requêtes `SELECT ... WHERE id >= ... AND id < ...` envoyées en parallèle : c'est la démonstration de `partitionColumn` / `numPartitions`.
-- Le pilote PostgreSQL est celui de l'interpréteur JDBC de Zeppelin (`/opt/zeppelin/interpreter/jdbc/postgresql-*.jar`), passé à `spark-submit --jars`.
+- Pilote PostgreSQL : `/opt/jdbc/postgresql-42.7.7.jar` dans l'image Zeppelin, passé à `spark-submit --jars`. Sur une image construite avant son ajout, le paragraphe 0.1 l'extrait de l'interpréteur JDBC de Zeppelin (`zeppelin-jdbc-0.12.1.jar`, qui l'embarque fondu avec ses autres dépendances) vers `/tmp/hdd/tp11/postgresql-pilote.jar`.
 - Version légère : arrêter l'interpréteur Spark de Zeppelin avant le `spark-submit` (worker à 2 cœurs).
 
 ## Remettre un TP à zéro (paragraphe `%sh`)

@@ -3,7 +3,7 @@
 TP11 (optionnel) — alimenter la zone brute HDFS depuis une base relationnelle avec Spark JDBC.
 
     spark-submit --master spark://spark-master:7077 --conf spark.cores.max=2 \\
-        --jars /opt/zeppelin/interpreter/jdbc/postgresql-<version>.jar \\
+        --jars /opt/jdbc/postgresql-42.7.7.jar \\
         extraction_jdbc.py complet|incremental <url_jdbc> <utilisateur> <mot_de_passe> <sortie_hdfs>
 
   complet     : lit tous les clients connus à la date du premier chargement (filigrane
@@ -38,9 +38,14 @@ def main():
     spark = SparkSession.builder.appName(f"tp11-extraction-{mode}").getOrCreate()
 
     def lecteur():
-        return (spark.read.format("jdbc")
-                .option("url", url).option("user", utilisateur).option("password", mot_de_passe)
-                .option("fetchsize", "10000"))
+        l = (spark.read.format("jdbc")
+             .option("url", url).option("user", utilisateur).option("password", mot_de_passe)
+             .option("fetchsize", "10000"))
+        if url.startswith("jdbc:postgresql:"):
+            # classe du pilote fournie par --jars : on la nomme plutôt que de compter sur
+            # l'enregistrement automatique auprès de DriverManager (« No suitable driver »)
+            l = l.option("driver", "org.postgresql.Driver")
+        return l
 
     if mode == "complet":
         filigrane = FILIGRANE_INITIAL
