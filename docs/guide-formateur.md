@@ -32,6 +32,8 @@ Les images restent en cache : le redémarrage prend 3 à 5 minutes.
 Construire les images une fois, puis les distribuer :
 
 ```bash
+cd ~/HDD
+rm hdd-images.tgz
 docker save $(docker images --format '{{.Repository}}:{{.Tag}}' | grep -E '^hdd-lab|apache/impala|postgres|zookeeper') | gzip > hdd-images.tgz
 # sur chaque poste :  gunzip -c hdd-images.tgz | docker load
 ```
