@@ -4,6 +4,7 @@
 --   hive.support.concurrency=true
 --   hive.txn.manager=org.apache.hadoop.hive.ql.lockmgr.DbTxnManager
 --   hive.compactor.worker.threads >= 1   (sinon les compactions restent « initiated »)
+--   hive.compactor.check.interval=30s    (passage de l'Initiator du Metastore)
 -- ACID complet (UPDATE, DELETE, MERGE) : format ORC obligatoire.
 -- =============================================================================
 
@@ -48,5 +49,10 @@ WHERE id IN ('C000001', 'C000002', 'C000003', 'C000043', 'C999001')
 ORDER BY id;
 
 -- [6] compaction majeure : fusion des répertoires delta_ et delete_delta_ dans un base_
-ALTER TABLE tp9.clients_acid COMPACT 'major';
-SHOW COMPACTIONS;
+-- En production : ALTER TABLE tp9.clients_acid COMPACT 'major'
+-- Dans le lab, cette commande échoue (notebook TP9, B.8) : la compaction est programmée
+-- par l'Initiator du Metastore. Seuil de la table abaissé à 0 : tout delta suffit.
+ALTER TABLE tp9.clients_acid SET TBLPROPERTIES (
+  'compactorthreshold.hive.compactor.delta.pct.threshold' = '0');
+-- écriture témoin : l'Initiator n'examine que les tables modifiées depuis son dernier passage
+UPDATE tp9.clients_acid SET ca = ca WHERE id = 'C000001';
