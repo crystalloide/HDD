@@ -5,8 +5,9 @@ name: hdd-lab
 #   docker compose --profile full up -d --build       -> tous les TP (Zeppelin, Hue, HBase, Impala, Spark)
 #   docker compose --profile zeppelin up -d --build   -> TP1, TP2, TP4 sans Hue/Impala, TP5 sans Impala
 #   docker compose up -d --build                      -> socle seul : HDFS, YARN, JobHistory, Tez, Hive
-# Profils disponibles : spark, zeppelin, hbase, impala, hue, full (= tous), llap (bonus)
-# Arrêt complet :  docker compose --profile full --profile llap down -v
+# Profils disponibles : spark, zeppelin, hbase, impala, hue, full (= tous), llap (bonus),
+#                       jdbc (base PostgreSQL du TP11 optionnel)
+# Arrêt complet :  docker compose --profile full --profile llap --profile jdbc down -v
 # ════════════════════════════════════════════════════════════════════════════
 
 # ════════════════════════════════════════════════════════════════════════════
@@ -791,6 +792,40 @@ services:
       timeout: 5s
       retries: 30
       start_period: 60s
+
+  # ══════════════════════════════════════════════════════════════════════════
+  # TP11 (optionnel) — base relationnelle SOURCE de l'extraction Spark JDBC.
+  # PostgreSQL 15 (même image que hue-db : rien de plus à télécharger), base
+  # « crm » remplie au PREMIER démarrage par tp/tp11-spark-jdbc/initdb/
+  # (201 500 clients). Pas de volume nommé : « down -v » ou la recréation du
+  # conteneur repartent d'une base neuve.
+  # log_statement=all : les requêtes envoyées par Spark (une par partition
+  # lue en parallèle) s'affichent avec   docker compose logs crm-db
+  # Activation :  docker compose --profile jdbc up -d crm-db
+  # ══════════════════════════════════════════════════════════════════════════
+
+  crm-db:
+    profiles: ["jdbc"]
+    image: postgres:15-alpine
+    container_name: crm-db
+    hostname: crm-db
+    cpus: 0.5
+    mem_limit: 384m
+    command: ["postgres", "-c", "log_statement=all"]
+    environment:
+      POSTGRES_USER: crm
+      POSTGRES_PASSWORD: crm
+      POSTGRES_DB: crm
+    volumes:
+      - ./tp/tp11-spark-jdbc/initdb:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      # -h 127.0.0.1 (TCP) : pendant l'initialisation, le serveur temporaire de
+      # l'image n'écoute que sur la socket locale ; « healthy » = base remplie.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U crm -d crm"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
 
 volumes:
   zeppelin_notebook:

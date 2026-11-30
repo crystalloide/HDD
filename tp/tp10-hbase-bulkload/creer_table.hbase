@@ -1,0 +1,10 @@
+# TP10 (optionnel) — table pré-découpée en 4 régions AVANT le chargement massif.
+# Sans pré-découpage, une table neuve n'a qu'une région : tout le chargement
+# frapperait un seul RegionServer, puis la région serait coupée en cours de route.
+#   hbase shell -n < creer_table.hbase
+# Clés des produits du TP10 : P000001 à P100000 -> bornes au quart, à la moitié, aux trois quarts.
+# remise à zéro si le TP a déjà été fait (conditions Ruby : pas d'erreur si la table est absente)
+disable 'catalogue_bulk' if exists('catalogue_bulk') && is_enabled('catalogue_bulk')
+drop 'catalogue_bulk' if exists('catalogue_bulk')
+create 'catalogue_bulk', {NAME => 'info', VERSIONS => 3}, 'stock', SPLITS => ['P025001', 'P050001', 'P075001']
+list_regions 'catalogue_bulk'

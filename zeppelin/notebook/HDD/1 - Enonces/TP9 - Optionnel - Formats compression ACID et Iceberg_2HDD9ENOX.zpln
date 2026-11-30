@@ -1,0 +1,1319 @@
+{
+  "paragraphs": [
+    {
+      "title": "Présentation du TP",
+      "text": "%md\n## TP9 (optionnel) — Formats analytiques, compression, tables ACID et Apache Iceberg (Hive 4)\n\n**Objectif** : mesurer ce que coûtent et rapportent les formats de stockage, puis modifier des données « ligne à ligne » sur des fichiers immuables : tables **ACID** de Hive, puis table **Iceberg** avec historique et voyage dans le temps — utile au droit à l'effacement (RGPD).\n\nProgramme HDD : formats de fichiers, requêtage avec Hive, RGPD. Support : chapitre 1 (formats, compression, RGPD), chapitre 6 (Hive ACID, Iceberg). Durée indicative : 1 h 15, en autonomie.\n\n| Partie | Contenu |\n|---|---|\n| A. Formats | ≈ 720 000 lignes en texte, texte gzip, ORC Zstandard, Parquet Snappy : volumes et durées |\n| B. ACID | `UPDATE`, `DELETE`, `MERGE` sur une table ORC transactionnelle ; deltas et compaction |\n| C. Iceberg | instantanés, suppression, voyage dans le temps (`FOR SYSTEM_VERSION AS OF`) |\n\n**Critères de réussite** : les quatre tables ont le même contenu ; ORC et Parquet occupent plusieurs fois moins que le texte ; les modifications ACID sont visibles et la compaction est demandée ; la table Iceberg a 3 instantanés et le client supprimé reste visible dans le premier.\n\nPrérequis : socle (HDFS, YARN, Hive) + profil `zeppelin` ; profil `impala` facultatif (C.4). Base Hive : `tp9`. Zone HDFS : `/data/tp9`.",
+      "user": "anonymous",
+      "dateUpdated": "2026-11-23 09:00:00.000",
+      "progress": 0,
+      "config": {
+        "tableHide": false,
+        "editorSetting": {
+          "language": "markdown",
+          "editOnDblClick": true,
+          "completionKey": "TAB",
+          "completionSupport": false
+        },
+        "colWidth": 12.0,
+        "editorMode": "ace/mode/markdown",
+        "fontSize": 9.0,
+        "editorHide": true,
+        "title": true,
+        "results": {},
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1795824000001_887678205",
+      "id": "20261123-090001_887678205",
+      "dateCreated": "2026-11-23 09:00:00.000",
+      "status": "FINISHED",
+      "results": {
+        "code": "SUCCESS",
+        "msg": [
+          {
+            "type": "HTML",
+            "data": "<div class=\"markdown-body\">\n<h2>TP9 (optionnel) — Formats analytiques, compression, tables ACID et Apache Iceberg (Hive 4)</h2>\n<p><strong>Objectif</strong> : mesurer ce que coûtent et rapportent les formats de stockage, puis modifier des données « ligne à ligne » sur des fichiers immuables : tables <strong>ACID</strong> de Hive, puis table <strong>Iceberg</strong> avec historique et voyage dans le temps — utile au droit à l'effacement (RGPD).</p>\n<p>Programme HDD : formats de fichiers, requêtage avec Hive, RGPD. Support : chapitre 1 (formats, compression, RGPD), chapitre 6 (Hive ACID, Iceberg). Durée indicative : 1 h 15, en autonomie.</p>\n<table>\n<thead>\n<tr>\n<th>Partie</th>\n<th>Contenu</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>A. Formats</td>\n<td>≈ 720 000 lignes en texte, texte gzip, ORC Zstandard, Parquet Snappy : volumes et durées</td>\n</tr>\n<tr>\n<td>B. ACID</td>\n<td><code>UPDATE</code>, <code>DELETE</code>, <code>MERGE</code> sur une table ORC transactionnelle ; deltas et compaction</td>\n</tr>\n<tr>\n<td>C. Iceberg</td>\n<td>instantanés, suppression, voyage dans le temps (<code>FOR SYSTEM_VERSION AS OF</code>)</td>\n</tr>\n</tbody>\n</table>\n<p><strong>Critères de réussite</strong> : les quatre tables ont le même contenu ; ORC et Parquet occupent plusieurs fois moins que le texte ; les modifications ACID sont visibles et la compaction est demandée ; la table Iceberg a 3 instantanés et le client supprimé reste visible dans le premier.</p>\n<p>Prérequis : socle (HDFS, YARN, Hive) + profil <code>zeppelin</code> ; profil <code>impala</code> facultatif (C.4). Base Hive : <code>tp9</code>. Zone HDFS : <code>/data/tp9</code>.</p>\n</div>"
+          }
+        ]
+      },
+      "dateStarted": "2026-11-23 09:00:00.000",
+      "dateFinished": "2026-11-23 09:00:00.000"
+    },
+    {
+      "title": "A.0 Déposer les fichiers bruts",
+      "text": "%sh\nhdfs dfs -rm -r -f -skipTrash /data/tp9 > /dev/null 2>&1\nhdfs dfs -mkdir -p /data/tp9/brut && hdfs dfs -put -f /opt/data/hdd/clients/*.csv /data/tp9/brut/\nhdfs dfs -ls /data/tp9/brut\nmkdir -p /tmp/hdd/tp9",
+      "user": "anonymous",
+      "dateUpdated": "2026-11-23 09:00:00.000",
+      "progress": 0,
+      "config": {
+        "tableHide": false,
+        "editorSetting": {
+          "language": "sh",
+          "editOnDblClick": false,
+          "completionKey": "TAB",
+          "completionSupport": true
+        },
+        "colWidth": 12.0,
+        "editorMode": "ace/mode/sh",
+        "fontSize": 9.0,
+        "editorHide": false,
+        "title": true,
+        "results": {},
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1795824000002_818630537",
+      "id": "20261123-090002_818630537",
+      "dateCreated": "2026-11-23 09:00:00.000",
+      "status": "READY"
+    },
+    {
+      "title": "A.0 bis Repartir d'une base vide (si le TP a déjà été fait)",
+      "text": "%hive\nDROP DATABASE IF EXISTS tp9 CASCADE",
+      "user": "anonymous",
+      "dateUpdated": "2026-11-23 09:00:00.000",
+      "progress": 0,
+      "config": {
+        "tableHide": false,
+        "editorSetting": {
+          "language": "sql",
+          "editOnDblClick": false,
+          "completionKey": "TAB",
+          "completionSupport": true
+        },
+        "colWidth": 12.0,
+        "editorMode": "ace/mode/sql",
+        "fontSize": 9.0,
+        "editorHide": false,
+        "title": true,
+        "results": {},
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1795824000003_845472903",
+      "id": "20261123-090003_845472903",
+      "dateCreated": "2026-11-23 09:00:00.000",
+      "status": "READY"
+    },
+    {
+      "title": "Partie A",
+      "text": "%md\n### Partie A — Le même contenu dans quatre formats\n\nOn construit d'abord une table brute (tout en `STRING`, schéma à la lecture) et une vue typée qui garde les lignes valides, puis un jeu de mesure de ≈ 720 000 lignes (chaque client répété 20 fois) écrit en texte, en texte gzip, en ORC (Zstandard) et en Parquet (Snappy).",
+      "user": "anonymous",
+      "dateUpdated": "2026-11-23 09:00:00.000",
+      "progress": 0,
+      "config": {
+        "tableHide": false,
+        "editorSetting": {
+          "language": "markdown",
+          "editOnDblClick": true,
+          "completionKey": "TAB",
+          "completionSupport": false
+        },
+        "colWidth": 12.0,
+        "editorMode": "ace/mode/markdown",
+        "fontSize": 9.0,
+        "editorHide": true,
+        "title": true,
+        "results": {},
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1795824000004_817476984",
+      "id": "20261123-090004_817476984",
+      "dateCreated": "2026-11-23 09:00:00.000",
+      "status": "FINISHED",
+      "results": {
+        "code": "SUCCESS",
+        "msg": [
+          {
+            "type": "HTML",
+            "data": "<div class=\"markdown-body\">\n<h3>Partie A — Le même contenu dans quatre formats</h3>\n<p>On construit d'abord une table brute (tout en <code>STRING</code>, schéma à la lecture) et une vue typée qui garde les lignes valides, puis un jeu de mesure de ≈ 720 000 lignes (chaque client répété 20 fois) écrit en texte, en texte gzip, en ORC (Zstandard) et en Parquet (Snappy).</p>\n</div>"
+          }
+        ]
+      },
+      "dateStarted": "2026-11-23 09:00:00.000",
+      "dateFinished": "2026-11-23 09:00:00.000"
+    },
+    {
+      "title": "A.1 base et table brute : le schéma s'applique à la lecture, tout en STRING",
+      "text": "%hive\nCREATE DATABASE IF NOT EXISTS tp9 COMMENT 'TP9 : formats, compression, ACID, Iceberg';\n\nCREATE EXTERNAL TABLE IF NOT EXISTS tp9.clients_brut (\n  id STRING, nom STRING, ville STRING, ca STRING,\n  segment STRING, canal STRING, date_inscription STRING)\nROW FORMAT DELIMITED FIELDS TERMINATED BY ';'\nSTORED AS TEXTFILE\nLOCATION '/data/tp9/brut'\nTBLPROPERTIES ('skip.header.line.count' = '1');\n\n-- vue typée : lignes valides seulement (identifiant, ville renseignée, CA numérique)\nCREATE VIEW IF NOT EXISTS tp9.clients_propres AS\nSELECT id, trim(nom) AS nom, upper(trim(ville)) AS ville,\n       CAST(ca AS DECIMAL(12,2)) AS ca, lower(trim(segment)) AS segment,\n       lower(trim(canal)) AS canal, date_inscription\nFROM tp9.clients_brut\nWHERE id RLIKE '^C[0-9]{6}$'\n  AND trim(ville) <> ''\n  AND ca RLIKE '^[0-9]+(\\\\.[0-9]+)?$';",
+      "user": "anonymous",
+      "dateUpdated": "2026-11-23 09:00:00.000",
+      "progress": 0,
+      "config": {
+        "tableHide": false,
+        "editorSetting": {
+          "language": "sql",
+          "editOnDblClick": false,
+          "completionKey": "TAB",
+          "completionSupport": true
+        },
+        "colWidth": 12.0,
+        "editorMode": "ace/mode/sql",
+        "fontSize": 9.0,
+        "editorHide": false,
+        "title": true,
+        "results": {},
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1795824000005_635563045",
+      "id": "20261123-090005_635563045",
+      "dateCreated": "2026-11-23 09:00:00.000",
+      "status": "READY"
+    },
+    {
+      "title": "A.2 jeu de mesure : chaque ligne valide est dupliquée 20 fois (≈ 720 000 lignes)",
+      "text": "%hive\nCREATE EXTERNAL TABLE IF NOT EXISTS tp9.ventes_csv (\n  id_vente STRING, id STRING, nom STRING, ville STRING,\n  segment STRING, canal STRING, ca DECIMAL(12,2), lot INT)\nROW FORMAT DELIMITED FIELDS TERMINATED BY ';'\nSTORED AS TEXTFILE\nLOCATION '/data/tp9/formats/csv';\n\nINSERT OVERWRITE TABLE tp9.ventes_csv\nSELECT concat(c.id, '-', lpad(CAST(t.i AS STRING), 2, '0')), c.id, c.nom, c.ville,\n       c.segment, c.canal, c.ca, t.i\nFROM tp9.clients_propres c\nLATERAL VIEW posexplode(split(space(19), ' ')) t AS i, x;",
+      "user": "anonymous",
+      "dateUpdated": "2026-11-23 09:00:00.000",
+      "progress": 0,
+      "config": {
+        "tableHide": false,
+        "editorSetting": {
+          "language": "sql",
+          "editOnDblClick": false,
+          "completionKey": "TAB",
+          "completionSupport": true
+        },
+        "colWidth": 12.0,
+        "editorMode": "ace/mode/sql",
+        "fontSize": 9.0,
+        "editorHide": false,
+        "title": true,
+        "results": {},
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1795824000006_217979743",
+      "id": "20261123-090006_217979743",
+      "dateCreated": "2026-11-23 09:00:00.000",
+      "status": "READY"
+    },
+    {
+      "title": "A.3 même contenu, texte compressé en gzip (fichiers .gz : NON découpables)",
+      "text": "%hive\nCREATE EXTERNAL TABLE IF NOT EXISTS tp9.ventes_csv_gz (\n  id_vente STRING, id STRING, nom STRING, ville STRING,\n  segment STRING, canal STRING, ca DECIMAL(12,2), lot INT)\nROW FORMAT DELIMITED FIELDS TERMINATED BY ';'\nSTORED AS TEXTFILE\nLOCATION '/data/tp9/formats/csv_gz';\n\n-- TODO : activer la compression des sorties (hive.exec.compress.output)\nSET mapreduce.output.fileoutputformat.compress.codec=org.apache.hadoop.io.compress.GzipCodec;\nINSERT OVERWRITE TABLE tp9.ventes_csv_gz SELECT * FROM tp9.ventes_csv;\nSET hive.exec.compress.output=false;",
+      "user": "anonymous",
+      "dateUpdated": "2026-11-23 09:00:00.000",
+      "progress": 0,
+      "config": {
+        "tableHide": false,
+        "editorSetting": {
+          "language": "sql",
+          "editOnDblClick": false,
+          "completionKey": "TAB",
+          "completionSupport": true
+        },
+        "colWidth": 12.0,
+        "editorMode": "ace/mode/sql",
+        "fontSize": 9.0,
+        "editorHide": false,
+        "title": true,
+        "results": {},
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1795824000007_620796979",
+      "id": "20261123-090007_620796979",
+      "dateCreated": "2026-11-23 09:00:00.000",
+      "status": "READY"
+    },
+    {
+      "title": "A.4 format colonne ORC, compression Zstandard",
+      "text": "%hive\nCREATE EXTERNAL TABLE IF NOT EXISTS tp9.ventes_orc (\n  id_vente STRING, id STRING, nom STRING, ville STRING,\n  segment STRING, canal STRING, ca DECIMAL(12,2), lot INT)\nSTORED AS ORC\nLOCATION '/data/tp9/formats/orc_zstd'\nTBLPROPERTIES ('orc.compress' = 'TODO');   -- TODO : codec Zstandard\n\nINSERT OVERWRITE TABLE tp9.ventes_orc SELECT * FROM tp9.ventes_csv;",
+      "user": "anonymous",
+      "dateUpdated": "2026-11-23 09:00:00.000",
+      "progress": 0,
+      "config": {
+        "tableHide": false,
+        "editorSetting": {
+          "language": "sql",
+          "editOnDblClick": false,
+          "completionKey": "TAB",
+          "completionSupport": true
+        },
+        "colWidth": 12.0,
+        "editorMode": "ace/mode/sql",
+        "fontSize": 9.0,
+        "editorHide": false,
+        "title": true,
+        "results": {},
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1795824000008_392332393",
+      "id": "20261123-090008_392332393",
+      "dateCreated": "2026-11-23 09:00:00.000",
+      "status": "READY"
+    },
+    {
+      "title": "A.5 format colonne Parquet, compression Snappy",
+      "text": "%hive\nCREATE EXTERNAL TABLE IF NOT EXISTS tp9.ventes_parquet (\n  id_vente STRING, id STRING, nom STRING, ville STRING,\n  segment STRING, canal STRING, ca DECIMAL(12,2), lot INT)\nSTORED AS TODO        -- TODO : format colonne Parquet\nLOCATION '/data/tp9/formats/parquet_snappy'\nTBLPROPERTIES ('parquet.compression' = 'SNAPPY');\n\nINSERT OVERWRITE TABLE tp9.ventes_parquet SELECT * FROM tp9.ventes_csv;",
+      "user": "anonymous",
+      "dateUpdated": "2026-11-23 09:00:00.000",
+      "progress": 0,
+      "config": {
+        "tableHide": false,
+        "editorSetting": {
+          "language": "sql",
+          "editOnDblClick": false,
+          "completionKey": "TAB",
+          "completionSupport": true
+        },
+        "colWidth": 12.0,
+        "editorMode": "ace/mode/sql",
+        "fontSize": 9.0,
+        "editorHide": false,
+        "title": true,
+        "results": {},
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1795824000009_5305206",
+      "id": "20261123-090009_005305206",
+      "dateCreated": "2026-11-23 09:00:00.000",
+      "status": "READY"
+    },
+    {
+      "title": "A.6 contrôle : même nombre de lignes et même CA dans les quatre tables",
+      "text": "%hive\nSELECT 'csv' AS format, COUNT(*) AS lignes, SUM(ca) AS ca_total FROM tp9.ventes_csv\nUNION ALL SELECT 'csv_gz', COUNT(*), SUM(ca) FROM tp9.ventes_csv_gz\nUNION ALL SELECT 'orc_zstd', COUNT(*), SUM(ca) FROM tp9.ventes_orc\nUNION ALL SELECT 'parquet_snappy', COUNT(*), SUM(ca) FROM tp9.ventes_parquet;",
+      "user": "anonymous",
+      "dateUpdated": "2026-11-23 09:00:00.000",
+      "progress": 0,
+      "config": {
+        "tableHide": false,
+        "editorSetting": {
+          "language": "sql",
+          "editOnDblClick": false,
+          "completionKey": "TAB",
+          "completionSupport": true
+        },
+        "colWidth": 12.0,
+        "editorMode": "ace/mode/sql",
+        "fontSize": 9.0,
+        "editorHide": false,
+        "title": true,
+        "results": {},
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1795824000010_538916310",
+      "id": "20261123-090010_538916310",
+      "dateCreated": "2026-11-23 09:00:00.000",
+      "status": "READY"
+    },
+    {
+      "title": "A.7 Volumes sur HDFS",
+      "text": "%sh\necho \"format            octets      fichiers\"\nfor d in csv csv_gz orc_zstd parquet_snappy; do\n  hdfs dfs -count /data/tp9/formats/$d | awk -v d=$d '{printf \"%-14s %12d %8d\\n\", d, $3, $2}'\ndone | tee /tmp/hdd/tp9/tailles.txt\nhdfs dfs -ls /data/tp9/formats/csv_gz | tail -2",
+      "user": "anonymous",
+      "dateUpdated": "2026-11-23 09:00:00.000",
+      "progress": 0,
+      "config": {
+        "tableHide": false,
+        "editorSetting": {
+          "language": "sh",
+          "editOnDblClick": false,
+          "completionKey": "TAB",
+          "completionSupport": true
+        },
+        "colWidth": 12.0,
+        "editorMode": "ace/mode/sh",
+        "fontSize": 9.0,
+        "editorHide": false,
+        "title": true,
+        "results": {},
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1795824000011_796409281",
+      "id": "20261123-090011_796409281",
+      "dateCreated": "2026-11-23 09:00:00.000",
+      "status": "READY"
+    },
+    {
+      "title": "A.8 SqlHive.java (client JDBC générique, fourni)",
+      "text": "%sh\nmkdir -p /tmp/hdd/tp9/src/fr/orsys/hdd/tp9\ncat > /tmp/hdd/tp9/src/fr/orsys/hdd/tp9/SqlHive.java <<'EOF'\npackage fr.orsys.hdd.tp9;\n\nimport java.sql.Connection;\nimport java.sql.DriverManager;\nimport java.sql.ResultSet;\nimport java.sql.ResultSetMetaData;\nimport java.sql.Statement;\n\n/**\n * Petit client JDBC générique (HiveServer2 ou Impala) : exécute les requêtes passées en\n * arguments, dans l'ordre, sur la même connexion, et affiche les résultats séparés par\n * des tabulations (facile à exploiter avec grep / awk dans un paragraphe %sh).\n *\n *   java -cp \"$HIVE_JDBC:tp9.jar\" fr.orsys.hdd.tp9.SqlHive <url> <utilisateur> \"<requête 1>\" [\"<requête 2>\" ...]\n */\npublic class SqlHive {\n\n  public static void main(String[] args) throws Exception {\n    if (args.length < 3) {\n      System.err.println(\"Usage : SqlHive <url> <utilisateur> <requete> [<requete> ...]\");\n      System.exit(2);\n    }\n    Class.forName(\"org.apache.hive.jdbc.HiveDriver\");\n    try (Connection cnx = DriverManager.getConnection(args[0], args[1], \"\");\n         Statement st = cnx.createStatement()) {\n      for (int i = 2; i < args.length; i++) {\n        String sql = args[i].trim();\n        System.out.println(\"> \" + sql.replaceAll(\"\\\\s+\", \" \"));\n        if (st.execute(sql)) {\n          try (ResultSet rs = st.getResultSet()) {\n            ResultSetMetaData md = rs.getMetaData();\n            while (rs.next()) {\n              StringBuilder ligne = new StringBuilder();\n              for (int c = 1; c <= md.getColumnCount(); c++) {\n                if (c > 1) {\n                  ligne.append('\\t');\n                }\n                String v = rs.getString(c);\n                ligne.append(v == null ? \"NULL\" : v.trim());\n              }\n              System.out.println(ligne);\n            }\n          }\n        }\n      }\n    }\n  }\n}\nEOF\necho \"écrit : /tmp/hdd/tp9/src/fr/orsys/hdd/tp9/SqlHive.java\"",
+      "user": "anonymous",
+      "dateUpdated": "2026-11-23 09:00:00.000",
+      "progress": 0,
+      "config": {
+        "tableHide": false,
+        "editorSetting": {
+          "language": "sh",
+          "editOnDblClick": false,
+          "completionKey": "TAB",
+          "completionSupport": true
+        },
+        "colWidth": 12.0,
+        "editorMode": "ace/mode/sh",
+        "fontSize": 9.0,
+        "editorHide": false,
+        "title": true,
+        "results": {},
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1795824000012_148445340",
+      "id": "20261123-090012_148445340",
+      "dateCreated": "2026-11-23 09:00:00.000",
+      "status": "READY"
+    },
+    {
+      "title": "A.9 MesureFormats.java (fourni)",
+      "text": "%sh\nmkdir -p /tmp/hdd/tp9/src/fr/orsys/hdd/tp9\ncat > /tmp/hdd/tp9/src/fr/orsys/hdd/tp9/MesureFormats.java <<'EOF'\npackage fr.orsys.hdd.tp9;\n\nimport java.sql.Connection;\nimport java.sql.DriverManager;\nimport java.sql.ResultSet;\nimport java.sql.Statement;\nimport java.util.Locale;\n\n/**\n * Mesure, par JDBC, la durée de deux requêtes sur les quatre tables du TP9\n * (texte, texte gzip, ORC Zstandard, Parquet Snappy) qui ont exactement le même contenu.\n *\n *   java -cp \"$HIVE_JDBC:tp9.jar\" fr.orsys.hdd.tp9.MesureFormats jdbc:hive2://hiveserver2:10000/default hive\n *\n *  - agrégat complet : nombre de lignes et CA par ville (lit 2 colonnes sur 8) ;\n *  - requête sélective : CA des clients « entreprise » (filtre + 1 colonne).\n * Le cache de résultats de Hive est désactivé, une requête de chauffe ouvre la session\n * Tez, et chaque requête est jouée deux fois (on garde la meilleure durée).\n */\npublic class MesureFormats {\n\n  static final String[] TABLES = {\"ventes_csv\", \"ventes_csv_gz\", \"ventes_orc\", \"ventes_parquet\"};\n\n  static long[] mesurer(Statement st, String sql) throws Exception {\n    long meilleur = Long.MAX_VALUE;\n    long signature = 0;\n    for (int essai = 0; essai < 2; essai++) {\n      long debut = System.nanoTime();\n      long s = 0;\n      try (ResultSet rs = st.executeQuery(sql)) {\n        while (rs.next()) {\n          s += Math.round(rs.getDouble(rs.getMetaData().getColumnCount()) * 100);\n        }\n      }\n      meilleur = Math.min(meilleur, (System.nanoTime() - debut) / 1_000_000);\n      signature = s;\n    }\n    return new long[] {meilleur, signature};\n  }\n\n  public static void main(String[] args) throws Exception {\n    String url = args.length > 0 ? args[0] : \"jdbc:hive2://hiveserver2:10000/default\";\n    String utilisateur = args.length > 1 ? args[1] : \"hive\";\n    Class.forName(\"org.apache.hive.jdbc.HiveDriver\");\n    try (Connection cnx = DriverManager.getConnection(url, utilisateur, \"\");\n         Statement st = cnx.createStatement()) {\n      st.execute(\"SET hive.query.results.cache.enabled=false\");\n      st.executeQuery(\"SELECT COUNT(*) FROM tp9.ventes_orc\").close();          // chauffe : session Tez\n      System.out.printf(\"%-16s %12s %14s%n\", \"table\", \"agregat (ms)\", \"selectif (ms)\");\n      Long reference = null;\n      boolean identiques = true;\n      for (String t : TABLES) {\n        long[] a = mesurer(st, \"SELECT ville, COUNT(*) AS n, SUM(ca) AS ca FROM tp9.\" + t + \" GROUP BY ville\");\n        long[] s = mesurer(st, \"SELECT SUM(ca) FROM tp9.\" + t + \" WHERE segment = 'entreprise'\");\n        System.out.printf(Locale.ROOT, \"%-16s %12d %14d%n\", t, a[0], s[0]);\n        System.out.printf(\"FORMAT_MESURE table=%s agregat_ms=%d selectif_ms=%d signature=%d%n\", t, a[0], s[0], a[1]);\n        if (reference == null) {\n          reference = a[1];\n        } else if (reference != a[1]) {\n          identiques = false;\n        }\n      }\n      System.out.println(\"HDD_FORMATS resultats_identiques=\" + identiques);\n    }\n  }\n}\nEOF\necho \"écrit : /tmp/hdd/tp9/src/fr/orsys/hdd/tp9/MesureFormats.java\"",
+      "user": "anonymous",
+      "dateUpdated": "2026-11-23 09:00:00.000",
+      "progress": 0,
+      "config": {
+        "tableHide": false,
+        "editorSetting": {
+          "language": "sh",
+          "editOnDblClick": false,
+          "completionKey": "TAB",
+          "completionSupport": true
+        },
+        "colWidth": 12.0,
+        "editorMode": "ace/mode/sh",
+        "fontSize": 9.0,
+        "editorHide": false,
+        "title": true,
+        "results": {},
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1795824000013_287205014",
+      "id": "20261123-090013_287205014",
+      "dateCreated": "2026-11-23 09:00:00.000",
+      "status": "READY"
+    },
+    {
+      "title": "A.10 VoyageIceberg.java (utilisé en partie C, fourni)",
+      "text": "%sh\nmkdir -p /tmp/hdd/tp9/src/fr/orsys/hdd/tp9\ncat > /tmp/hdd/tp9/src/fr/orsys/hdd/tp9/VoyageIceberg.java <<'EOF'\npackage fr.orsys.hdd.tp9;\n\nimport java.sql.Connection;\nimport java.sql.DriverManager;\nimport java.sql.ResultSet;\nimport java.sql.Statement;\nimport java.util.ArrayList;\nimport java.util.List;\n\n/**\n * Parcourt l'historique d'une table Iceberg et compte ses lignes à chaque instantané\n * (voyage dans le temps : FOR SYSTEM_VERSION AS OF <snapshot_id>).\n *\n *   java -cp \"$HIVE_JDBC:tp9.jar\" fr.orsys.hdd.tp9.VoyageIceberg jdbc:hive2://hiveserver2:10000/default hive tp9.clients_ice C000044\n *\n * Le dernier argument est un identifiant client supprimé : on vérifie qu'il existe encore\n * dans les instantanés antérieurs à la suppression (d'où l'importance de l'expiration\n * des instantanés pour un véritable effacement RGPD).\n */\npublic class VoyageIceberg {\n\n  public static void main(String[] args) throws Exception {\n    String url = args.length > 0 ? args[0] : \"jdbc:hive2://hiveserver2:10000/default\";\n    String utilisateur = args.length > 1 ? args[1] : \"hive\";\n    String table = args.length > 2 ? args[2] : \"tp9.clients_ice\";\n    String supprime = args.length > 3 ? args[3] : \"C000044\";\n    Class.forName(\"org.apache.hive.jdbc.HiveDriver\");\n    try (Connection cnx = DriverManager.getConnection(url, utilisateur, \"\");\n         Statement st = cnx.createStatement()) {\n      st.execute(\"SET hive.query.results.cache.enabled=false\");\n      List<String[]> instantanes = new ArrayList<>();\n      try (ResultSet rs = st.executeQuery(\n          \"SELECT snapshot_id, committed_at, operation FROM \" + table + \".snapshots ORDER BY committed_at\")) {\n        while (rs.next()) {\n          instantanes.add(new String[] {rs.getString(1), rs.getString(2), rs.getString(3)});\n        }\n      }\n      for (String[] s : instantanes) {\n        long lignes;\n        long present;\n        try (ResultSet rs = st.executeQuery(\"SELECT COUNT(*), SUM(CASE WHEN id = '\" + supprime\n            + \"' THEN 1 ELSE 0 END) FROM \" + table + \" FOR SYSTEM_VERSION AS OF \" + s[0])) {\n          rs.next();\n          lignes = rs.getLong(1);\n          present = rs.getLong(2);\n        }\n        System.out.printf(\"ICEBERG instantane=%s le=%s operation=%s lignes=%d %s_present=%s%n\",\n            s[0], s[1], s[2], lignes, supprime, present > 0 ? \"oui\" : \"non\");\n      }\n      try (ResultSet rs = st.executeQuery(\"SELECT COUNT(*) FROM \" + table)) {\n        rs.next();\n        System.out.println(\"ICEBERG etat_courant lignes=\" + rs.getLong(1));\n      }\n      System.out.println(\"HDD_ICEBERG instantanes=\" + instantanes.size());\n    }\n  }\n}\nEOF\necho \"écrit : /tmp/hdd/tp9/src/fr/orsys/hdd/tp9/VoyageIceberg.java\"",
+      "user": "anonymous",
+      "dateUpdated": "2026-11-23 09:00:00.000",
+      "progress": 0,
+      "config": {
+        "tableHide": false,
+        "editorSetting": {
+          "language": "sh",
+          "editOnDblClick": false,
+          "completionKey": "TAB",
+          "completionSupport": true
+        },
+        "colWidth": 12.0,
+        "editorMode": "ace/mode/sh",
+        "fontSize": 9.0,
+        "editorHide": false,
+        "title": true,
+        "results": {},
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1795824000014_976296031",
+      "id": "20261123-090014_976296031",
+      "dateCreated": "2026-11-23 09:00:00.000",
+      "status": "READY"
+    },
+    {
+      "title": "A.11 Compiler (JDBC : aucune dépendance de compilation)",
+      "text": "%sh\ncd /tmp/hdd/tp9 && rm -rf classes && mkdir -p classes\n/opt/jdk17/bin/javac --release 17 -encoding UTF-8 -d classes $(find src -name '*.java') \\\n  && /opt/jdk17/bin/jar cf tp9.jar -C classes . && echo \"OK : $(ls -l tp9.jar)\"",
+      "user": "anonymous",
+      "dateUpdated": "2026-11-23 09:00:00.000",
+      "progress": 0,
+      "config": {
+        "tableHide": false,
+        "editorSetting": {
+          "language": "sh",
+          "editOnDblClick": false,
+          "completionKey": "TAB",
+          "completionSupport": true
+        },
+        "colWidth": 12.0,
+        "editorMode": "ace/mode/sh",
+        "fontSize": 9.0,
+        "editorHide": false,
+        "title": true,
+        "results": {},
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1795824000015_775980419",
+      "id": "20261123-090015_775980419",
+      "dateCreated": "2026-11-23 09:00:00.000",
+      "status": "READY"
+    },
+    {
+      "title": "A.12 Mesurer deux requêtes sur les quatre formats",
+      "text": "%sh\n/opt/jdk17/bin/java -cp \"/opt/zeppelin/interpreter/jdbc/hive-jdbc-4.1.0-standalone.jar:/tmp/hdd/tp9/tp9.jar\" fr.orsys.hdd.tp9.MesureFormats jdbc:hive2://hiveserver2:10000/default hive 2>/dev/null | tee /tmp/hdd/tp9/mesures.txt",
+      "user": "anonymous",
+      "dateUpdated": "2026-11-23 09:00:00.000",
+      "progress": 0,
+      "config": {
+        "tableHide": false,
+        "editorSetting": {
+          "language": "sh",
+          "editOnDblClick": false,
+          "completionKey": "TAB",
+          "completionSupport": true
+        },
+        "colWidth": 12.0,
+        "editorMode": "ace/mode/sh",
+        "fontSize": 9.0,
+        "editorHide": false,
+        "title": true,
+        "results": {},
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1795824000016_896467933",
+      "id": "20261123-090016_896467933",
+      "dateCreated": "2026-11-23 09:00:00.000",
+      "status": "READY"
+    },
+    {
+      "title": "Partie B",
+      "text": "%md\n**À interpréter** : ORC et Parquet stockent par colonne (valeurs semblables côte à côte, encodage par dictionnaire, statistiques par bloc) : ils occupent plusieurs fois moins que le texte, et une requête qui ne lit que 2 colonnes sur 8 n'ouvre que ces colonnes. Le gzip réduit le texte mais un fichier `.gz` n'est **pas découpable** : une seule tâche par fichier, quelle que soit sa taille. Sur un aussi petit volume, les durées restent dominées par le lancement des tâches Tez : l'écart grandit avec les données.\n\n### Partie B — Tables transactionnelles (ACID)\n\nLes fichiers HDFS sont immuables. Une table ACID écrit chaque modification dans un nouveau répertoire `delta_…` (ou `delete_delta_…`) ; la lecture fusionne la base et les deltas ; la **compaction** réécrit le tout dans un nouveau `base_…`. Prérequis serveur (déjà réglés dans le lab) : `hive.support.concurrency=true`, `hive.txn.manager=…DbTxnManager`, `hive.compactor.worker.threads ≥ 1` ; format **ORC** obligatoire.",
+      "user": "anonymous",
+      "dateUpdated": "2026-11-23 09:00:00.000",
+      "progress": 0,
+      "config": {
+        "tableHide": false,
+        "editorSetting": {
+          "language": "markdown",
+          "editOnDblClick": true,
+          "completionKey": "TAB",
+          "completionSupport": false
+        },
+        "colWidth": 12.0,
+        "editorMode": "ace/mode/markdown",
+        "fontSize": 9.0,
+        "editorHide": true,
+        "title": true,
+        "results": {},
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1795824000017_846226921",
+      "id": "20261123-090017_846226921",
+      "dateCreated": "2026-11-23 09:00:00.000",
+      "status": "FINISHED",
+      "results": {
+        "code": "SUCCESS",
+        "msg": [
+          {
+            "type": "HTML",
+            "data": "<div class=\"markdown-body\">\n<p><strong>À interpréter</strong> : ORC et Parquet stockent par colonne (valeurs semblables côte à côte, encodage par dictionnaire, statistiques par bloc) : ils occupent plusieurs fois moins que le texte, et une requête qui ne lit que 2 colonnes sur 8 n'ouvre que ces colonnes. Le gzip réduit le texte mais un fichier <code>.gz</code> n'est <strong>pas découpable</strong> : une seule tâche par fichier, quelle que soit sa taille. Sur un aussi petit volume, les durées restent dominées par le lancement des tâches Tez : l'écart grandit avec les données.</p>\n<h3>Partie B — Tables transactionnelles (ACID)</h3>\n<p>Les fichiers HDFS sont immuables. Une table ACID écrit chaque modification dans un nouveau répertoire <code>delta_…</code> (ou <code>delete_delta_…</code>) ; la lecture fusionne la base et les deltas ; la <strong>compaction</strong> réécrit le tout dans un nouveau <code>base_…</code>. Prérequis serveur (déjà réglés dans le lab) : <code>hive.support.concurrency=true</code>, <code>hive.txn.manager=…DbTxnManager</code>, <code>hive.compactor.worker.threads ≥ 1</code> ; format <strong>ORC</strong> obligatoire.</p>\n</div>"
+          }
+        ]
+      },
+      "dateStarted": "2026-11-23 09:00:00.000",
+      "dateFinished": "2026-11-23 09:00:00.000"
+    },
+    {
+      "title": "B.1 table ACID : ORC + propriété transactional ; INSERT OVERWRITE la remet à zéro",
+      "text": "%hive\nCREATE TABLE IF NOT EXISTS tp9.clients_acid (\n  id STRING, nom STRING, ville STRING, segment STRING, ca DECIMAL(12,2))\nSTORED AS ORC\nTBLPROPERTIES ('TODO' = 'true');   -- TODO : propriété qui rend la table transactionnelle\n\nINSERT OVERWRITE TABLE tp9.clients_acid\nSELECT id, max(nom), max(ville), max(segment), CAST(sum(ca) AS DECIMAL(12,2))\nFROM tp9.clients_propres\nGROUP BY id;",
+      "user": "anonymous",
+      "dateUpdated": "2026-11-23 09:00:00.000",
+      "progress": 0,
+      "config": {
+        "tableHide": false,
+        "editorSetting": {
+          "language": "sql",
+          "editOnDblClick": false,
+          "completionKey": "TAB",
+          "completionSupport": true
+        },
+        "colWidth": 12.0,
+        "editorMode": "ace/mode/sql",
+        "fontSize": 9.0,
+        "editorHide": false,
+        "title": true,
+        "results": {},
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1795824000018_607782279",
+      "id": "20261123-090018_607782279",
+      "dateCreated": "2026-11-23 09:00:00.000",
+      "status": "READY"
+    },
+    {
+      "title": "B.2 Les fichiers avant modification",
+      "text": "%sh\nLOC=$(/opt/jdk17/bin/java -cp \"/opt/zeppelin/interpreter/jdbc/hive-jdbc-4.1.0-standalone.jar:/tmp/hdd/tp9/tp9.jar\" fr.orsys.hdd.tp9.SqlHive jdbc:hive2://hiveserver2:10000/default hive \"DESCRIBE FORMATTED tp9.clients_acid\" 2>/dev/null | awk -F'\\t' '/^Location:/ {print $2}')\necho \"$LOC\" > /tmp/hdd/tp9/emplacement_acid.txt; echo \"emplacement : $LOC\"\nhdfs dfs -ls \"$LOC\"",
+      "user": "anonymous",
+      "dateUpdated": "2026-11-23 09:00:00.000",
+      "progress": 0,
+      "config": {
+        "tableHide": false,
+        "editorSetting": {
+          "language": "sh",
+          "editOnDblClick": false,
+          "completionKey": "TAB",
+          "completionSupport": true
+        },
+        "colWidth": 12.0,
+        "editorMode": "ace/mode/sh",
+        "fontSize": 9.0,
+        "editorHide": false,
+        "title": true,
+        "results": {},
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1795824000019_796507835",
+      "id": "20261123-090019_796507835",
+      "dateCreated": "2026-11-23 09:00:00.000",
+      "status": "READY"
+    },
+    {
+      "title": "B.3 modifications ligne à ligne sur des fichiers immuables",
+      "text": "%hive\n-- TODO : supprimer le client C000043 (droit à l'effacement)\n-- TODO : passer la ville du client C000001 à 'NANTES'",
+      "user": "anonymous",
+      "dateUpdated": "2026-11-23 09:00:00.000",
+      "progress": 0,
+      "config": {
+        "tableHide": false,
+        "editorSetting": {
+          "language": "sql",
+          "editOnDblClick": false,
+          "completionKey": "TAB",
+          "completionSupport": true
+        },
+        "colWidth": 12.0,
+        "editorMode": "ace/mode/sql",
+        "fontSize": 9.0,
+        "editorHide": false,
+        "title": true,
+        "results": {},
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1795824000020_546240812",
+      "id": "20261123-090020_546240812",
+      "dateCreated": "2026-11-23 09:00:00.000",
+      "status": "READY"
+    },
+    {
+      "title": "B.4 lot de modifications : mise à jour, suppression, création",
+      "text": "%hive\nDROP TABLE IF EXISTS tp9.maj_clients;\nCREATE TABLE tp9.maj_clients (\n  id STRING, nom STRING, ville STRING, segment STRING, ca DECIMAL(12,2), op STRING)\nSTORED AS ORC;\nINSERT INTO TABLE tp9.maj_clients VALUES\n  ('C000002', 'Client mis a jour', 'LILLE', 'professionnel', 999.99, 'U'),\n  ('C000003', NULL, NULL, NULL, NULL, 'D'),\n  ('C999001', 'Nouveau client', 'DIJON', 'particulier', 120.00, 'I');",
+      "user": "anonymous",
+      "dateUpdated": "2026-11-23 09:00:00.000",
+      "progress": 0,
+      "config": {
+        "tableHide": false,
+        "editorSetting": {
+          "language": "sql",
+          "editOnDblClick": false,
+          "completionKey": "TAB",
+          "completionSupport": true
+        },
+        "colWidth": 12.0,
+        "editorMode": "ace/mode/sql",
+        "fontSize": 9.0,
+        "editorHide": false,
+        "title": true,
+        "results": {},
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1795824000021_855770949",
+      "id": "20261123-090021_855770949",
+      "dateCreated": "2026-11-23 09:00:00.000",
+      "status": "READY"
+    },
+    {
+      "title": "B.5 MERGE : les trois opérations en une seule transaction",
+      "text": "%hive\n-- TODO : MERGE INTO tp9.clients_acid AS c USING tp9.maj_clients AS m ON c.id = m.id\n--   op = 'D'  -> supprimer la ligne ; autre op sur un client existant -> mettre à jour nom, ville, segment, ca ;\n--   op = 'I' sur un client absent -> l'insérer",
+      "user": "anonymous",
+      "dateUpdated": "2026-11-23 09:00:00.000",
+      "progress": 0,
+      "config": {
+        "tableHide": false,
+        "editorSetting": {
+          "language": "sql",
+          "editOnDblClick": false,
+          "completionKey": "TAB",
+          "completionSupport": true
+        },
+        "colWidth": 12.0,
+        "editorMode": "ace/mode/sql",
+        "fontSize": 9.0,
+        "editorHide": false,
+        "title": true,
+        "results": {},
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1795824000022_43605463",
+      "id": "20261123-090022_043605463",
+      "dateCreated": "2026-11-23 09:00:00.000",
+      "status": "READY"
+    },
+    {
+      "title": "B.6 vérification",
+      "text": "%hive\nSELECT id, nom, ville, segment, ca FROM tp9.clients_acid\nWHERE id IN ('C000001', 'C000002', 'C000003', 'C000043', 'C999001')\nORDER BY id;",
+      "user": "anonymous",
+      "dateUpdated": "2026-11-23 09:00:00.000",
+      "progress": 0,
+      "config": {
+        "tableHide": false,
+        "editorSetting": {
+          "language": "sql",
+          "editOnDblClick": false,
+          "completionKey": "TAB",
+          "completionSupport": true
+        },
+        "colWidth": 12.0,
+        "editorMode": "ace/mode/sql",
+        "fontSize": 9.0,
+        "editorHide": false,
+        "title": true,
+        "results": {},
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1795824000023_805224966",
+      "id": "20261123-090023_805224966",
+      "dateCreated": "2026-11-23 09:00:00.000",
+      "status": "READY"
+    },
+    {
+      "title": "B.7 Les fichiers après modification : base + deltas",
+      "text": "%sh\nhdfs dfs -ls \"$(cat /tmp/hdd/tp9/emplacement_acid.txt)\"",
+      "user": "anonymous",
+      "dateUpdated": "2026-11-23 09:00:00.000",
+      "progress": 0,
+      "config": {
+        "tableHide": false,
+        "editorSetting": {
+          "language": "sh",
+          "editOnDblClick": false,
+          "completionKey": "TAB",
+          "completionSupport": true
+        },
+        "colWidth": 12.0,
+        "editorMode": "ace/mode/sh",
+        "fontSize": 9.0,
+        "editorHide": false,
+        "title": true,
+        "results": {},
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1795824000024_635967601",
+      "id": "20261123-090024_635967601",
+      "dateCreated": "2026-11-23 09:00:00.000",
+      "status": "READY"
+    },
+    {
+      "title": "B.8 compaction majeure : fusion des répertoires delta_ et delete_delta_ dans un base_",
+      "text": "%hive\nALTER TABLE tp9.clients_acid COMPACT 'major';\nSHOW COMPACTIONS;",
+      "user": "anonymous",
+      "dateUpdated": "2026-11-23 09:00:00.000",
+      "progress": 0,
+      "config": {
+        "tableHide": false,
+        "editorSetting": {
+          "language": "sql",
+          "editOnDblClick": false,
+          "completionKey": "TAB",
+          "completionSupport": true
+        },
+        "colWidth": 12.0,
+        "editorMode": "ace/mode/sql",
+        "fontSize": 9.0,
+        "editorHide": false,
+        "title": true,
+        "results": {},
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1795824000025_732619243",
+      "id": "20261123-090025_732619243",
+      "dateCreated": "2026-11-23 09:00:00.000",
+      "status": "READY"
+    },
+    {
+      "title": "Partie C",
+      "text": "%md\n**À observer** : `SHOW COMPACTIONS` affiche la demande (`initiated`, puis `working`, `ready for cleaning`, `succeeded`). La compaction est un job lancé en arrière-plan par le Metastore : relancer B.7 dans quelques minutes pour voir apparaître un `base_…` et disparaître les deltas.\n\n### Partie C — Apache Iceberg : historique et voyage dans le temps\n\nUne table Iceberg décrit son contenu par des fichiers de métadonnées : chaque écriture produit un **instantané** (*snapshot*). On peut lire la table « telle qu'elle était » : utile pour auditer… et rappel important pour le RGPD : une ligne supprimée reste dans les anciens instantanés tant qu'on ne les **expire** pas.",
+      "user": "anonymous",
+      "dateUpdated": "2026-11-23 09:00:00.000",
+      "progress": 0,
+      "config": {
+        "tableHide": false,
+        "editorSetting": {
+          "language": "markdown",
+          "editOnDblClick": true,
+          "completionKey": "TAB",
+          "completionSupport": false
+        },
+        "colWidth": 12.0,
+        "editorMode": "ace/mode/markdown",
+        "fontSize": 9.0,
+        "editorHide": true,
+        "title": true,
+        "results": {},
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1795824000026_882252080",
+      "id": "20261123-090026_882252080",
+      "dateCreated": "2026-11-23 09:00:00.000",
+      "status": "FINISHED",
+      "results": {
+        "code": "SUCCESS",
+        "msg": [
+          {
+            "type": "HTML",
+            "data": "<div class=\"markdown-body\">\n<p><strong>À observer</strong> : <code>SHOW COMPACTIONS</code> affiche la demande (<code>initiated</code>, puis <code>working</code>, <code>ready for cleaning</code>, <code>succeeded</code>). La compaction est un job lancé en arrière-plan par le Metastore : relancer B.7 dans quelques minutes pour voir apparaître un <code>base_…</code> et disparaître les deltas.</p>\n<h3>Partie C — Apache Iceberg : historique et voyage dans le temps</h3>\n<p>Une table Iceberg décrit son contenu par des fichiers de métadonnées : chaque écriture produit un <strong>instantané</strong> (<em>snapshot</em>). On peut lire la table « telle qu'elle était » : utile pour auditer… et rappel important pour le RGPD : une ligne supprimée reste dans les anciens instantanés tant qu'on ne les <strong>expire</strong> pas.</p>\n</div>"
+          }
+        ]
+      },
+      "dateStarted": "2026-11-23 09:00:00.000",
+      "dateFinished": "2026-11-23 09:00:00.000"
+    },
+    {
+      "title": "C.1 table Iceberg (format v2 : suppressions ligne à ligne) alimentée depuis la table ACID",
+      "text": "%hive\nDROP TABLE IF EXISTS tp9.clients_ice;\nCREATE TABLE tp9.clients_ice (\n  id STRING, nom STRING, ville STRING, segment STRING, ca DECIMAL(12,2))\nSTORED BY TODO       -- TODO : gestionnaire de stockage Iceberg\nSTORED AS PARQUET\nTBLPROPERTIES ('format-version' = '2');\n\nINSERT INTO tp9.clients_ice\nSELECT id, nom, ville, segment, ca FROM tp9.clients_acid;",
+      "user": "anonymous",
+      "dateUpdated": "2026-11-23 09:00:00.000",
+      "progress": 0,
+      "config": {
+        "tableHide": false,
+        "editorSetting": {
+          "language": "sql",
+          "editOnDblClick": false,
+          "completionKey": "TAB",
+          "completionSupport": true
+        },
+        "colWidth": 12.0,
+        "editorMode": "ace/mode/sql",
+        "fontSize": 9.0,
+        "editorHide": false,
+        "title": true,
+        "results": {},
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1795824000027_103042922",
+      "id": "20261123-090027_103042922",
+      "dateCreated": "2026-11-23 09:00:00.000",
+      "status": "READY"
+    },
+    {
+      "title": "C.2 deux écritures de plus : une suppression (RGPD) et une création",
+      "text": "%hive\nDELETE FROM tp9.clients_ice WHERE id = 'C000044';\nINSERT INTO tp9.clients_ice VALUES ('C999002', 'Client Iceberg', 'NICE', 'entreprise', 4500.00);",
+      "user": "anonymous",
+      "dateUpdated": "2026-11-23 09:00:00.000",
+      "progress": 0,
+      "config": {
+        "tableHide": false,
+        "editorSetting": {
+          "language": "sql",
+          "editOnDblClick": false,
+          "completionKey": "TAB",
+          "completionSupport": true
+        },
+        "colWidth": 12.0,
+        "editorMode": "ace/mode/sql",
+        "fontSize": 9.0,
+        "editorHide": false,
+        "title": true,
+        "results": {},
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1795824000028_77537808",
+      "id": "20261123-090028_077537808",
+      "dateCreated": "2026-11-23 09:00:00.000",
+      "status": "READY"
+    },
+    {
+      "title": "C.3 historique des instantanés (table de métadonnées)",
+      "text": "%hive\nSELECT snapshot_id, committed_at, operation\nFROM tp9.clients_ice.snapshots\nORDER BY committed_at;",
+      "user": "anonymous",
+      "dateUpdated": "2026-11-23 09:00:00.000",
+      "progress": 0,
+      "config": {
+        "tableHide": false,
+        "editorSetting": {
+          "language": "sql",
+          "editOnDblClick": false,
+          "completionKey": "TAB",
+          "completionSupport": true
+        },
+        "colWidth": 12.0,
+        "editorMode": "ace/mode/sql",
+        "fontSize": 9.0,
+        "editorHide": false,
+        "title": true,
+        "results": {},
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1795824000029_890521693",
+      "id": "20261123-090029_890521693",
+      "dateCreated": "2026-11-23 09:00:00.000",
+      "status": "READY"
+    },
+    {
+      "title": "C.3 bis Voyage dans le temps à la main (copier l'identifiant du 1er instantané)",
+      "text": "%hive\nSELECT COUNT(*) AS lignes FROM tp9.clients_ice FOR SYSTEM_VERSION AS OF <snapshot_id>;\nSELECT COUNT(*) AS lignes FROM tp9.clients_ice WHERE id = 'C000044';",
+      "user": "anonymous",
+      "dateUpdated": "2026-11-23 09:00:00.000",
+      "progress": 0,
+      "config": {
+        "tableHide": false,
+        "editorSetting": {
+          "language": "sql",
+          "editOnDblClick": false,
+          "completionKey": "TAB",
+          "completionSupport": true
+        },
+        "colWidth": 12.0,
+        "editorMode": "ace/mode/sql",
+        "fontSize": 9.0,
+        "editorHide": false,
+        "title": true,
+        "results": {},
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1795824000030_575869126",
+      "id": "20261123-090030_575869126",
+      "dateCreated": "2026-11-23 09:00:00.000",
+      "status": "READY"
+    },
+    {
+      "title": "C.4 Compter les lignes à chaque instantané",
+      "text": "%sh\n/opt/jdk17/bin/java -cp \"/opt/zeppelin/interpreter/jdbc/hive-jdbc-4.1.0-standalone.jar:/tmp/hdd/tp9/tp9.jar\" fr.orsys.hdd.tp9.VoyageIceberg jdbc:hive2://hiveserver2:10000/default hive tp9.clients_ice C000044 2>/dev/null | tee /tmp/hdd/tp9/iceberg.txt",
+      "user": "anonymous",
+      "dateUpdated": "2026-11-23 09:00:00.000",
+      "progress": 0,
+      "config": {
+        "tableHide": false,
+        "editorSetting": {
+          "language": "sh",
+          "editOnDblClick": false,
+          "completionKey": "TAB",
+          "completionSupport": true
+        },
+        "colWidth": 12.0,
+        "editorMode": "ace/mode/sh",
+        "fontSize": 9.0,
+        "editorHide": false,
+        "title": true,
+        "results": {},
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1795824000031_400203906",
+      "id": "20261123-090031_400203906",
+      "dateCreated": "2026-11-23 09:00:00.000",
+      "status": "READY"
+    },
+    {
+      "title": "C.5 (facultatif, profil impala) La même table lue par Impala",
+      "text": "%impala\nINVALIDATE METADATA tp9.clients_ice;\nSELECT segment, COUNT(*) AS clients FROM tp9.clients_ice GROUP BY segment ORDER BY segment;",
+      "user": "anonymous",
+      "dateUpdated": "2026-11-23 09:00:00.000",
+      "progress": 0,
+      "config": {
+        "tableHide": false,
+        "editorSetting": {
+          "language": "sql",
+          "editOnDblClick": false,
+          "completionKey": "TAB",
+          "completionSupport": true
+        },
+        "colWidth": 12.0,
+        "editorMode": "ace/mode/sql",
+        "fontSize": 9.0,
+        "editorHide": false,
+        "title": true,
+        "results": {},
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1795824000032_950605238",
+      "id": "20261123-090032_950605238",
+      "dateCreated": "2026-11-23 09:00:00.000",
+      "status": "READY"
+    },
+    {
+      "title": "Pour aller plus loin",
+      "text": "%md\n**Pour aller plus loin — Iceberg partagé avec Spark** : la même table se lit depuis Spark 4 avec le catalogue Hive, à condition d'ajouter le module `iceberg-spark-runtime-4.0_2.13` (absent de l'image Spark du lab) :\n\n```\nspark-submit --packages org.apache.iceberg:iceberg-spark-runtime-4.0_2.13:1.10.0 \\\n  --conf spark.sql.catalog.lac=org.apache.iceberg.spark.SparkCatalog \\\n  --conf spark.sql.catalog.lac.type=hive --conf spark.sql.catalog.lac.uri=thrift://metastore:9083 ...\n  # puis : SELECT * FROM lac.tp9.clients_ice VERSION AS OF <snapshot_id>\n```",
+      "user": "anonymous",
+      "dateUpdated": "2026-11-23 09:00:00.000",
+      "progress": 0,
+      "config": {
+        "tableHide": false,
+        "editorSetting": {
+          "language": "markdown",
+          "editOnDblClick": true,
+          "completionKey": "TAB",
+          "completionSupport": false
+        },
+        "colWidth": 12.0,
+        "editorMode": "ace/mode/markdown",
+        "fontSize": 9.0,
+        "editorHide": true,
+        "title": true,
+        "results": {},
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1795824000033_139738659",
+      "id": "20261123-090033_139738659",
+      "dateCreated": "2026-11-23 09:00:00.000",
+      "status": "FINISHED",
+      "results": {
+        "code": "SUCCESS",
+        "msg": [
+          {
+            "type": "HTML",
+            "data": "<div class=\"markdown-body\">\n<p><strong>Pour aller plus loin — Iceberg partagé avec Spark</strong> : la même table se lit depuis Spark 4 avec le catalogue Hive, à condition d'ajouter le module <code>iceberg-spark-runtime-4.0_2.13</code> (absent de l'image Spark du lab) :</p>\n<pre><code>spark-submit --packages org.apache.iceberg:iceberg-spark-runtime-4.0_2.13:1.10.0 \\\n  --conf spark.sql.catalog.lac=org.apache.iceberg.spark.SparkCatalog \\\n  --conf spark.sql.catalog.lac.type=hive --conf spark.sql.catalog.lac.uri=thrift://metastore:9083 ...\n  # puis : SELECT * FROM lac.tp9.clients_ice VERSION AS OF &lt;snapshot_id&gt;\n</code></pre>\n</div>"
+          }
+        ]
+      },
+      "dateStarted": "2026-11-23 09:00:00.000",
+      "dateFinished": "2026-11-23 09:00:00.000"
+    },
+    {
+      "title": "Questions",
+      "text": "%md\n**Questions**\n\n1. Pourquoi un fichier `.gz` de 10 Go est-il un mauvais fichier d'entrée pour MapReduce ou Tez ? Quelles compressions sont découpables ?\n2. Que contient un répertoire `delete_delta_…` ? Pourquoi la lecture d'une table très modifiée ralentit-elle avant compaction ?\n3. Après le `DELETE` d'un client dans la table ACID, ses données ont-elles physiquement disparu ? Et dans la table Iceberg ?\n4. Quand choisir Iceberg plutôt qu'une table ACID native de Hive ?",
+      "user": "anonymous",
+      "dateUpdated": "2026-11-23 09:00:00.000",
+      "progress": 0,
+      "config": {
+        "tableHide": false,
+        "editorSetting": {
+          "language": "markdown",
+          "editOnDblClick": true,
+          "completionKey": "TAB",
+          "completionSupport": false
+        },
+        "colWidth": 12.0,
+        "editorMode": "ace/mode/markdown",
+        "fontSize": 9.0,
+        "editorHide": true,
+        "title": true,
+        "results": {},
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1795824000034_728853963",
+      "id": "20261123-090034_728853963",
+      "dateCreated": "2026-11-23 09:00:00.000",
+      "status": "FINISHED",
+      "results": {
+        "code": "SUCCESS",
+        "msg": [
+          {
+            "type": "HTML",
+            "data": "<div class=\"markdown-body\">\n<p><strong>Questions</strong></p>\n<ol>\n<li>Pourquoi un fichier <code>.gz</code> de 10 Go est-il un mauvais fichier d'entrée pour MapReduce ou Tez ? Quelles compressions sont découpables ?</li>\n<li>Que contient un répertoire <code>delete_delta_…</code> ? Pourquoi la lecture d'une table très modifiée ralentit-elle avant compaction ?</li>\n<li>Après le <code>DELETE</code> d'un client dans la table ACID, ses données ont-elles physiquement disparu ? Et dans la table Iceberg ?</li>\n<li>Quand choisir Iceberg plutôt qu'une table ACID native de Hive ?</li>\n</ol>\n</div>"
+          }
+        ]
+      },
+      "dateStarted": "2026-11-23 09:00:00.000",
+      "dateFinished": "2026-11-23 09:00:00.000"
+    },
+    {
+      "title": "Contrôle",
+      "text": "%md\n### Contrôle des critères de réussite",
+      "user": "anonymous",
+      "dateUpdated": "2026-11-23 09:00:00.000",
+      "progress": 0,
+      "config": {
+        "tableHide": false,
+        "editorSetting": {
+          "language": "markdown",
+          "editOnDblClick": true,
+          "completionKey": "TAB",
+          "completionSupport": false
+        },
+        "colWidth": 12.0,
+        "editorMode": "ace/mode/markdown",
+        "fontSize": 9.0,
+        "editorHide": true,
+        "title": true,
+        "results": {},
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1795824000035_244531539",
+      "id": "20261123-090035_244531539",
+      "dateCreated": "2026-11-23 09:00:00.000",
+      "status": "FINISHED",
+      "results": {
+        "code": "SUCCESS",
+        "msg": [
+          {
+            "type": "HTML",
+            "data": "<div class=\"markdown-body\">\n<h3>Contrôle des critères de réussite</h3>\n</div>"
+          }
+        ]
+      },
+      "dateStarted": "2026-11-23 09:00:00.000",
+      "dateFinished": "2026-11-23 09:00:00.000"
+    },
+    {
+      "title": "Contrôle automatique",
+      "text": "%sh\nok () { printf \"  [ OK ] %s\\n\" \"$1\"; }; ko () { printf \"  [ KO ] %s\\n\" \"$1\"; }\nSQL () { /opt/jdk17/bin/java -cp \"/opt/zeppelin/interpreter/jdbc/hive-jdbc-4.1.0-standalone.jar:/tmp/hdd/tp9/tp9.jar\" fr.orsys.hdd.tp9.SqlHive jdbc:hive2://hiveserver2:10000/default hive \"$@\" 2>/dev/null | grep -v '^>'; }\nn=$(SQL \"SELECT COUNT(*) FROM tp9.ventes_csv\"); echo \"  lignes du jeu de mesure : $n\"\n[ \"${n:-0}\" -gt 700000 ] && ok \"jeu de mesure construit (≈ 720 000 lignes)\" || ko \"jeu de mesure (A.2)\"\ngrep -q 'resultats_identiques=true' /tmp/hdd/tp9/mesures.txt 2>/dev/null && ok \"quatre formats, mêmes résultats\" || ko \"mesures (A.12)\"\nt=$(awk '$1==\"csv\"{print $2}' /tmp/hdd/tp9/tailles.txt 2>/dev/null); o=$(awk '$1==\"orc_zstd\"{print $2}' /tmp/hdd/tp9/tailles.txt 2>/dev/null)\np=$(awk '$1==\"parquet_snappy\"{print $2}' /tmp/hdd/tp9/tailles.txt 2>/dev/null)\n[ -n \"$o\" ] && [ -n \"$p\" ] && [ \"$((o * 3))\" -lt \"$t\" ] && [ \"$((p * 2))\" -lt \"$t\" ] && ok \"ORC et Parquet nettement plus compacts que le texte\" || ko \"volumes (A.7)\"\nhdfs dfs -ls /data/tp9/formats/csv_gz 2>/dev/null | grep -q '\\.gz$' && ok \"fichiers .gz produits\" || ko \"compression gzip (A.3)\"\na=$(SQL \"SELECT id, ville FROM tp9.clients_acid WHERE id IN ('C000001','C000002','C000003','C000043','C999001') ORDER BY id\" | tr '\\t' ':' | paste -sd'|')\necho \"  état ACID : $a\"\n[ \"$a\" = \"C000001:NANTES|C000002:LILLE|C999001:DIJON\" ] && ok \"UPDATE, DELETE et MERGE appliqués\" || ko \"modifications ACID (B.3 à B.5)\"\nSQL \"SHOW COMPACTIONS\" | grep -q 'clients_acid' && ok \"compaction demandée sur clients_acid\" || ko \"compaction (B.8)\"\ngrep -q 'HDD_ICEBERG instantanes=3' /tmp/hdd/tp9/iceberg.txt 2>/dev/null && ok \"Iceberg : 3 instantanés\" || ko \"instantanés Iceberg (C.1 et C.2)\"\nhead -1 /tmp/hdd/tp9/iceberg.txt 2>/dev/null | grep -q 'C000044_present=oui' && grep 'etat_courant' /tmp/hdd/tp9/iceberg.txt >/dev/null \\\n  && ok \"voyage dans le temps : C000044 visible dans le 1er instantané\" || ko \"voyage dans le temps (C.4)\"",
+      "user": "anonymous",
+      "dateUpdated": "2026-11-23 09:00:00.000",
+      "progress": 0,
+      "config": {
+        "tableHide": false,
+        "editorSetting": {
+          "language": "sh",
+          "editOnDblClick": false,
+          "completionKey": "TAB",
+          "completionSupport": true
+        },
+        "colWidth": 12.0,
+        "editorMode": "ace/mode/sh",
+        "fontSize": 9.0,
+        "editorHide": false,
+        "title": true,
+        "results": {},
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1795824000036_440553294",
+      "id": "20261123-090036_440553294",
+      "dateCreated": "2026-11-23 09:00:00.000",
+      "status": "READY"
+    }
+  ],
+  "name": "TP9 - Optionnel - Formats compression ACID et Iceberg",
+  "id": "2HDD9ENOX",
+  "defaultInterpreterGroup": "spark",
+  "version": "0.12.1",
+  "noteParams": {},
+  "noteForms": {},
+  "angularObjects": {},
+  "config": {
+    "isZeppelinNotebookCronEnable": false,
+    "looknfeel": "default",
+    "personalizedMode": "false"
+  },
+  "info": {},
+  "path": "/HDD/1 - Enonces/TP9 - Optionnel - Formats compression ACID et Iceberg"
+}

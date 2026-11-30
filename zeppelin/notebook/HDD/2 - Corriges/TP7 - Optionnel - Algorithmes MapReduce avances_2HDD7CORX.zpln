@@ -1,0 +1,741 @@
+{
+  "paragraphs": [
+    {
+      "title": "Présentation du TP",
+      "text": "%md\n## TP7 (optionnel) — Algorithmes MapReduce avancés : Writable personnalisé, jointure, tri secondaire\n\n**Objectif** : mettre en œuvre les trois patrons d'algorithmes du chapitre 3 que le TP1 n'utilise pas, sur les clients collectés au TP1 et un fichier de **60 000 commandes**.\n\nProgramme HDD : *développer des algorithmes parallèles efficaces avec MapReduce*. Support : chapitre 3 (Writable personnalisé, patrons, jointures, tri secondaire). Durée indicative : 1 h 15, en autonomie.\n\n| Étape | Contenu |\n|---|---|\n| 0. Préparer | clients collectés (`/data/clean/clients`, refait si besoin avec le corrigé du TP1) et commandes |\n| 1. Writable personnalisé | `SommeNombreWritable` : panier moyen par mois, combiner correct… et combiner faux |\n| 2. Jointure côté reduce | `MultipleInputs` : clients × commandes, compteurs d'orphelins |\n| 3. Tri secondaire | clé composite (ville, montant), partitionneur, comparateur de regroupement : top 3 par ville |\n\n**Critères de réussite** : même panier moyen avec et sans combiner (et un écart avec le combiner faux) ; 22 092 clients joints et 1 417 commandes orphelines ; 3 clients par ville, triés par montant décroissant, sur 2 reducers.\n\nPrérequis : profil `zeppelin` (ou `full`). Fichier des commandes : `/opt/data/hdd/commandes/commandes_2026-11.csv` (`id_commande;id_client;date_commande;montant`).",
+      "user": "anonymous",
+      "dateUpdated": "2026-11-23 09:00:00.000",
+      "progress": 0,
+      "config": {
+        "tableHide": false,
+        "editorSetting": {
+          "language": "markdown",
+          "editOnDblClick": true,
+          "completionKey": "TAB",
+          "completionSupport": false
+        },
+        "colWidth": 12.0,
+        "editorMode": "ace/mode/markdown",
+        "fontSize": 9.0,
+        "editorHide": true,
+        "title": true,
+        "results": {},
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1795824000001_164871170",
+      "id": "20261123-090001_164871170",
+      "dateCreated": "2026-11-23 09:00:00.000",
+      "status": "FINISHED",
+      "results": {
+        "code": "SUCCESS",
+        "msg": [
+          {
+            "type": "HTML",
+            "data": "<div class=\"markdown-body\">\n<h2>TP7 (optionnel) — Algorithmes MapReduce avancés : Writable personnalisé, jointure, tri secondaire</h2>\n<p><strong>Objectif</strong> : mettre en œuvre les trois patrons d'algorithmes du chapitre 3 que le TP1 n'utilise pas, sur les clients collectés au TP1 et un fichier de <strong>60 000 commandes</strong>.</p>\n<p>Programme HDD : <em>développer des algorithmes parallèles efficaces avec MapReduce</em>. Support : chapitre 3 (Writable personnalisé, patrons, jointures, tri secondaire). Durée indicative : 1 h 15, en autonomie.</p>\n<table>\n<thead>\n<tr>\n<th>Étape</th>\n<th>Contenu</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>0. Préparer</td>\n<td>clients collectés (<code>/data/clean/clients</code>, refait si besoin avec le corrigé du TP1) et commandes</td>\n</tr>\n<tr>\n<td>1. Writable personnalisé</td>\n<td><code>SommeNombreWritable</code> : panier moyen par mois, combiner correct… et combiner faux</td>\n</tr>\n<tr>\n<td>2. Jointure côté reduce</td>\n<td><code>MultipleInputs</code> : clients × commandes, compteurs d'orphelins</td>\n</tr>\n<tr>\n<td>3. Tri secondaire</td>\n<td>clé composite (ville, montant), partitionneur, comparateur de regroupement : top 3 par ville</td>\n</tr>\n</tbody>\n</table>\n<p><strong>Critères de réussite</strong> : même panier moyen avec et sans combiner (et un écart avec le combiner faux) ; 22 092 clients joints et 1 417 commandes orphelines ; 3 clients par ville, triés par montant décroissant, sur 2 reducers.</p>\n<p>Prérequis : profil <code>zeppelin</code> (ou <code>full</code>). Fichier des commandes : <code>/opt/data/hdd/commandes/commandes_2026-11.csv</code> (<code>id_commande;id_client;date_commande;montant</code>).</p>\n</div>"
+          }
+        ]
+      },
+      "dateStarted": "2026-11-23 09:00:00.000",
+      "dateFinished": "2026-11-23 09:00:00.000"
+    },
+    {
+      "title": "0.1 Préparer les données",
+      "text": "%sh\nmkdir -p /tmp/hdd/tp7\nhdfs dfs -mkdir -p /data/tp7/commandes\nhdfs dfs -put -f /opt/data/hdd/commandes/commandes_2026-11.csv /data/tp7/commandes/\nhead -3 /opt/data/hdd/commandes/commandes_2026-11.csv\n# Clients collectés au TP1 : on les refait avec le CORRIGÉ du TP1 s'ils sont absents\nif hdfs dfs -test -e /data/clean/clients/_SUCCESS; then\n  echo \"clients collectés présents : $(hdfs dfs -cat '/data/clean/clients/part-*' | wc -l) lignes\"\nelse\n  echo \"clients collectés absents : collecte avec le corrigé du TP1\"\n  rm -rf /tmp/hdd/tp7/tp1 && mkdir -p /tmp/hdd/tp7/tp1/classes\n  /opt/jdk17/bin/javac --release 17 -encoding UTF-8 -cp \"$(hadoop classpath)\" -d /tmp/hdd/tp7/tp1/classes $(find /opt/tp/tp1-mapreduce/src/main/java -name '*.java') \\\n    && /opt/jdk17/bin/jar cf /tmp/hdd/tp7/tp1/clients.jar -C /tmp/hdd/tp7/tp1/classes .\n  hdfs dfs -mkdir -p /data/raw/clients && hdfs dfs -put -f /opt/data/hdd/clients/*.csv /data/raw/clients/\n  hdfs dfs -rm -r -f -skipTrash /data/clean/clients\n  yarn jar /tmp/hdd/tp7/tp1/clients.jar fr.orsys.hdd.tp1.CollecteClients /data/raw/clients /data/clean/clients 2>&1 | grep -E 'HDD_ETAT|COLLECTE'\nfi",
+      "user": "anonymous",
+      "dateUpdated": "2026-11-23 09:00:00.000",
+      "progress": 0,
+      "config": {
+        "tableHide": false,
+        "editorSetting": {
+          "language": "sh",
+          "editOnDblClick": false,
+          "completionKey": "TAB",
+          "completionSupport": true
+        },
+        "colWidth": 12.0,
+        "editorMode": "ace/mode/sh",
+        "fontSize": 9.0,
+        "editorHide": false,
+        "title": true,
+        "results": {},
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1795824000002_226462658",
+      "id": "20261123-090002_226462658",
+      "dateCreated": "2026-11-23 09:00:00.000",
+      "status": "READY"
+    },
+    {
+      "title": "Étape 1",
+      "text": "%md\n### Étape 1 — Un Writable personnalisé : le panier moyen\n\nUne moyenne ne se combine pas : la moyenne de moyennes partielles est fausse dès que les groupes n'ont pas la même taille. On transporte donc la paire **(somme, nombre)**, dont l'addition est associative et commutative ; la division n'a lieu qu'une fois, dans le reducer.\n\nRègles d'un `Writable` : constructeur sans argument (instanciation par réflexion), `write` et `readFields` dans le **même ordre**. Une **clé** doit en plus être `WritableComparable` (étape 3).",
+      "user": "anonymous",
+      "dateUpdated": "2026-11-23 09:00:00.000",
+      "progress": 0,
+      "config": {
+        "tableHide": false,
+        "editorSetting": {
+          "language": "markdown",
+          "editOnDblClick": true,
+          "completionKey": "TAB",
+          "completionSupport": false
+        },
+        "colWidth": 12.0,
+        "editorMode": "ace/mode/markdown",
+        "fontSize": 9.0,
+        "editorHide": true,
+        "title": true,
+        "results": {},
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1795824000003_825898002",
+      "id": "20261123-090003_825898002",
+      "dateCreated": "2026-11-23 09:00:00.000",
+      "status": "FINISHED",
+      "results": {
+        "code": "SUCCESS",
+        "msg": [
+          {
+            "type": "HTML",
+            "data": "<div class=\"markdown-body\">\n<h3>Étape 1 — Un Writable personnalisé : le panier moyen</h3>\n<p>Une moyenne ne se combine pas : la moyenne de moyennes partielles est fausse dès que les groupes n'ont pas la même taille. On transporte donc la paire <strong>(somme, nombre)</strong>, dont l'addition est associative et commutative ; la division n'a lieu qu'une fois, dans le reducer.</p>\n<p>Règles d'un <code>Writable</code> : constructeur sans argument (instanciation par réflexion), <code>write</code> et <code>readFields</code> dans le <strong>même ordre</strong>. Une <strong>clé</strong> doit en plus être <code>WritableComparable</code> (étape 3).</p>\n</div>"
+          }
+        ]
+      },
+      "dateStarted": "2026-11-23 09:00:00.000",
+      "dateFinished": "2026-11-23 09:00:00.000"
+    },
+    {
+      "title": "1.1 SommeNombreWritable.java",
+      "text": "%sh\nmkdir -p /tmp/hdd/tp7/src/fr/orsys/hdd/tp7\ncat > /tmp/hdd/tp7/src/fr/orsys/hdd/tp7/SommeNombreWritable.java <<'EOF'\npackage fr.orsys.hdd.tp7;\n\nimport java.io.DataInput;\nimport java.io.DataOutput;\nimport java.io.IOException;\nimport java.util.Locale;\n\nimport org.apache.hadoop.io.Writable;\n\n/**\n * Valeur composite (somme, nombre) : le type qui rend une moyenne compatible\n * avec un combiner. Additionner des (somme, nombre) partiels est associatif et\n * commutatif ; la division n'a lieu qu'une fois, dans le reducer.\n *\n * Règles d'un Writable : constructeur sans argument (Hadoop instancie la classe\n * par réflexion), write() et readFields() dans le MÊME ordre.\n */\npublic class SommeNombreWritable implements Writable {\n\n  private double somme;\n  private long nombre;\n\n  public SommeNombreWritable() { }\n\n  public SommeNombreWritable(double somme, long nombre) {\n    set(somme, nombre);\n  }\n\n  public void set(double s, long n) {\n    somme = s;\n    nombre = n;\n  }\n\n  /** Ajoute une autre valeur partielle (utilisé par le combiner et le reducer). */\n  public void ajouter(SommeNombreWritable autre) {\n    somme += autre.somme;\n    nombre += autre.nombre;\n  }\n\n  public double getSomme() {\n    return somme;\n  }\n\n  public long getNombre() {\n    return nombre;\n  }\n\n  public double moyenne() {\n    return nombre == 0 ? 0.0 : somme / nombre;\n  }\n\n  @Override\n  public void write(DataOutput out) throws IOException {\n    out.writeDouble(somme);\n    out.writeLong(nombre);\n  }\n\n  @Override\n  public void readFields(DataInput in) throws IOException {\n    somme = in.readDouble();       // même ordre qu'à l'écriture\n    nombre = in.readLong();\n  }\n\n  /** Format texte de la sortie (TextOutputFormat appelle toString()). */\n  @Override\n  public String toString() {\n    return String.format(Locale.ROOT, \"%.2f;%d\", somme, nombre);\n  }\n}\nEOF\necho \"écrit : /tmp/hdd/tp7/src/fr/orsys/hdd/tp7/SommeNombreWritable.java\"",
+      "user": "anonymous",
+      "dateUpdated": "2026-11-23 09:00:00.000",
+      "progress": 0,
+      "config": {
+        "tableHide": false,
+        "editorSetting": {
+          "language": "sh",
+          "editOnDblClick": false,
+          "completionKey": "TAB",
+          "completionSupport": true
+        },
+        "colWidth": 12.0,
+        "editorMode": "ace/mode/sh",
+        "fontSize": 9.0,
+        "editorHide": false,
+        "title": true,
+        "results": {},
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1795824000004_944203615",
+      "id": "20261123-090004_944203615",
+      "dateCreated": "2026-11-23 09:00:00.000",
+      "status": "READY"
+    },
+    {
+      "title": "1.2 Resultats.java (affichage des compteurs, fourni)",
+      "text": "%sh\nmkdir -p /tmp/hdd/tp7/src/fr/orsys/hdd/tp7\ncat > /tmp/hdd/tp7/src/fr/orsys/hdd/tp7/Resultats.java <<'EOF'\npackage fr.orsys.hdd.tp7;\n\nimport java.io.IOException;\n\nimport org.apache.hadoop.mapreduce.Counters;\nimport org.apache.hadoop.mapreduce.Job;\nimport org.apache.hadoop.mapreduce.TaskCounter;\n\n/** Affiche l'identifiant du job et les compteurs utiles au TP (lignes greppables). */\nfinal class Resultats {\n\n  private Resultats() { }\n\n  static void afficher(Job job) throws IOException, InterruptedException {\n    System.out.println(\"HDD_JOB_ID=\" + job.getJobID());\n    System.out.println(\"HDD_ETAT=\" + job.getJobState());\n    Counters c = job.getCounters();\n    if (c == null) {\n      return;\n    }\n    System.out.printf(\"HDD_COMPTEURS map_in=%d map_out=%d combine_in=%d combine_out=%d reduce_in=%d reduce_out=%d%n\",\n        c.findCounter(TaskCounter.MAP_INPUT_RECORDS).getValue(),\n        c.findCounter(TaskCounter.MAP_OUTPUT_RECORDS).getValue(),\n        c.findCounter(TaskCounter.COMBINE_INPUT_RECORDS).getValue(),\n        c.findCounter(TaskCounter.COMBINE_OUTPUT_RECORDS).getValue(),\n        c.findCounter(TaskCounter.REDUCE_INPUT_RECORDS).getValue(),\n        c.findCounter(TaskCounter.REDUCE_OUTPUT_RECORDS).getValue());\n  }\n}\nEOF\necho \"écrit : /tmp/hdd/tp7/src/fr/orsys/hdd/tp7/Resultats.java\"",
+      "user": "anonymous",
+      "dateUpdated": "2026-11-23 09:00:00.000",
+      "progress": 0,
+      "config": {
+        "tableHide": false,
+        "editorSetting": {
+          "language": "sh",
+          "editOnDblClick": false,
+          "completionKey": "TAB",
+          "completionSupport": true
+        },
+        "colWidth": 12.0,
+        "editorMode": "ace/mode/sh",
+        "fontSize": 9.0,
+        "editorHide": false,
+        "title": true,
+        "results": {},
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1795824000005_402453562",
+      "id": "20261123-090005_402453562",
+      "dateCreated": "2026-11-23 09:00:00.000",
+      "status": "READY"
+    },
+    {
+      "title": "1.3 PanierMoyen.java",
+      "text": "%sh\nmkdir -p /tmp/hdd/tp7/src/fr/orsys/hdd/tp7\ncat > /tmp/hdd/tp7/src/fr/orsys/hdd/tp7/PanierMoyen.java <<'EOF'\npackage fr.orsys.hdd.tp7;\n\nimport java.io.IOException;\nimport java.util.Locale;\n\nimport org.apache.hadoop.conf.Configured;\nimport org.apache.hadoop.fs.Path;\nimport org.apache.hadoop.io.LongWritable;\nimport org.apache.hadoop.io.Text;\nimport org.apache.hadoop.mapreduce.Job;\nimport org.apache.hadoop.mapreduce.Mapper;\nimport org.apache.hadoop.mapreduce.Reducer;\nimport org.apache.hadoop.mapreduce.lib.input.FileInputFormat;\nimport org.apache.hadoop.mapreduce.lib.output.FileOutputFormat;\nimport org.apache.hadoop.util.Tool;\nimport org.apache.hadoop.util.ToolRunner;\n\n/**\n * Panier moyen par mois, à partir des commandes (id_commande;id_client;date_commande;montant).\n *\n *   yarn jar tp7.jar fr.orsys.hdd.tp7.PanierMoyen [-D hdd.combiner=juste|faux|aucun] <entrée> <sortie>\n *\n * Map      : (position, ligne) -> (mois, (montant, 1))\n * Combiner : additionne les (somme, nombre) partiels  [hdd.combiner=juste, défaut]\n *            ou calcule une moyenne partielle          [hdd.combiner=faux : à NE PAS faire]\n * Reduce   : additionne puis divise une seule fois -> mois;panier_moyen;nb_commandes\n */\npublic class PanierMoyen extends Configured implements Tool {\n\n  public static class CommandeMapper extends Mapper<LongWritable, Text, Text, SommeNombreWritable> {\n    private final Text mois = new Text();\n    private final SommeNombreWritable un = new SommeNombreWritable();\n\n    @Override\n    protected void map(LongWritable pos, Text valeur, Context ctx)\n        throws IOException, InterruptedException {\n      String[] f = valeur.toString().split(\";\");\n      if (f.length != 4 || f[0].equals(\"id_commande\")) {      // en-tête ou ligne mal formée\n        return;\n      }\n      double montant;\n      try {\n        montant = Double.parseDouble(f[3]);\n      } catch (NumberFormatException e) {\n        ctx.getCounter(\"PanierMoyen\", \"MONTANT_ILLISIBLE\").increment(1);\n        return;\n      }\n      mois.set(f[2].substring(0, 7));                          // aaaa-mm\n      un.set(montant, 1);\n      ctx.write(mois, un);\n    }\n  }\n\n  /** Combiner correct : il additionne, il ne divise pas. */\n  public static class SommeCombiner\n      extends Reducer<Text, SommeNombreWritable, Text, SommeNombreWritable> {\n    private final SommeNombreWritable total = new SommeNombreWritable();\n\n    @Override\n    protected void reduce(Text cle, Iterable<SommeNombreWritable> vals, Context ctx)\n        throws IOException, InterruptedException {\n      total.set(0, 0);\n      for (SommeNombreWritable v : vals) {\n        total.ajouter(v);\n      }\n      ctx.write(cle, total);\n    }\n  }\n\n  /**\n   * Combiner FAUX, pour la démonstration : il remplace chaque groupe partiel par\n   * sa moyenne (comptée pour 1). Le reducer calcule alors une moyenne de moyennes.\n   */\n  public static class MoyenneNaiveCombiner\n      extends Reducer<Text, SommeNombreWritable, Text, SommeNombreWritable> {\n    private final SommeNombreWritable moyenne = new SommeNombreWritable();\n\n    @Override\n    protected void reduce(Text cle, Iterable<SommeNombreWritable> vals, Context ctx)\n        throws IOException, InterruptedException {\n      SommeNombreWritable total = new SommeNombreWritable();\n      for (SommeNombreWritable v : vals) {\n        total.ajouter(v);\n      }\n      moyenne.set(total.moyenne(), 1);\n      ctx.write(cle, moyenne);\n    }\n  }\n\n  public static class MoyenneReducer extends Reducer<Text, SommeNombreWritable, Text, Text> {\n    private final Text resultat = new Text();\n\n    @Override\n    protected void reduce(Text mois, Iterable<SommeNombreWritable> vals, Context ctx)\n        throws IOException, InterruptedException {\n      SommeNombreWritable total = new SommeNombreWritable();\n      for (SommeNombreWritable v : vals) {\n        total.ajouter(v);\n      }\n      resultat.set(String.format(Locale.ROOT, \"%.2f;%d\", total.moyenne(), total.getNombre()));\n      ctx.write(mois, resultat);\n    }\n  }\n\n  @Override\n  public int run(String[] args) throws Exception {\n    if (args.length != 2) {\n      System.err.println(\"Usage : PanierMoyen [-D hdd.combiner=juste|faux|aucun] <entrée> <sortie>\");\n      return 2;\n    }\n    getConf().setIfUnset(\"mapreduce.output.textoutputformat.separator\", \";\");\n    String combiner = getConf().get(\"hdd.combiner\", \"juste\");\n    Job job = Job.getInstance(getConf(), \"panier-moyen-\" + combiner);\n    job.setJarByClass(PanierMoyen.class);\n    job.setMapperClass(CommandeMapper.class);\n    if (combiner.equals(\"juste\")) {\n      job.setCombinerClass(SommeCombiner.class);\n    } else if (combiner.equals(\"faux\")) {\n      job.setCombinerClass(MoyenneNaiveCombiner.class);\n    }\n    job.setReducerClass(MoyenneReducer.class);\n    job.setMapOutputKeyClass(Text.class);\n    job.setMapOutputValueClass(SommeNombreWritable.class);   // type intermédiaire != type de sortie\n    job.setOutputKeyClass(Text.class);\n    job.setOutputValueClass(Text.class);\n    FileInputFormat.addInputPath(job, new Path(args[0]));\n    FileOutputFormat.setOutputPath(job, new Path(args[1]));\n    boolean ok = job.waitForCompletion(true);\n    Resultats.afficher(job);\n    System.out.println(\"HDD_COMBINER=\" + combiner);\n    return ok ? 0 : 1;\n  }\n\n  public static void main(String[] args) throws Exception {\n    System.exit(ToolRunner.run(new PanierMoyen(), args));\n  }\n}\nEOF\necho \"écrit : /tmp/hdd/tp7/src/fr/orsys/hdd/tp7/PanierMoyen.java\"",
+      "user": "anonymous",
+      "dateUpdated": "2026-11-23 09:00:00.000",
+      "progress": 0,
+      "config": {
+        "tableHide": false,
+        "editorSetting": {
+          "language": "sh",
+          "editOnDblClick": false,
+          "completionKey": "TAB",
+          "completionSupport": true
+        },
+        "colWidth": 12.0,
+        "editorMode": "ace/mode/sh",
+        "fontSize": 9.0,
+        "editorHide": false,
+        "title": true,
+        "results": {},
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1795824000006_564355742",
+      "id": "20261123-090006_564355742",
+      "dateCreated": "2026-11-23 09:00:00.000",
+      "status": "READY"
+    },
+    {
+      "title": "1.4 JointureClientsCommandes.java (étape 2)",
+      "text": "%sh\nmkdir -p /tmp/hdd/tp7/src/fr/orsys/hdd/tp7\ncat > /tmp/hdd/tp7/src/fr/orsys/hdd/tp7/JointureClientsCommandes.java <<'EOF'\npackage fr.orsys.hdd.tp7;\n\nimport java.io.IOException;\nimport java.util.Locale;\n\nimport org.apache.hadoop.conf.Configured;\nimport org.apache.hadoop.fs.Path;\nimport org.apache.hadoop.io.LongWritable;\nimport org.apache.hadoop.io.NullWritable;\nimport org.apache.hadoop.io.Text;\nimport org.apache.hadoop.mapreduce.Counters;\nimport org.apache.hadoop.mapreduce.Job;\nimport org.apache.hadoop.mapreduce.Mapper;\nimport org.apache.hadoop.mapreduce.Reducer;\nimport org.apache.hadoop.mapreduce.lib.input.MultipleInputs;\nimport org.apache.hadoop.mapreduce.lib.input.TextInputFormat;\nimport org.apache.hadoop.mapreduce.lib.output.FileOutputFormat;\nimport org.apache.hadoop.util.Tool;\nimport org.apache.hadoop.util.ToolRunner;\n\n/**\n * Jointure côté reduce entre les clients collectés au TP1 et les commandes.\n *\n *   yarn jar tp7.jar fr.orsys.hdd.tp7.JointureClientsCommandes <clients> <commandes> <sortie>\n *\n * MultipleInputs : un mapper par source, chacun ÉTIQUETTE ses enregistrements.\n *   clients   (id;nom;ville;ca;segment;canal;date)     -> (id, \"C|ville\")\n *   commandes (id_commande;id_client;date;montant)     -> (id_client, \"V|montant\")\n * Reduce (par identifiant client) : sépare les deux côtés et émet\n *   id;ville;nb_commandes;montant_total   (jointure interne)\n * Compteurs : commandes sans client connu (orphelines), clients sans commande.\n */\npublic class JointureClientsCommandes extends Configured implements Tool {\n\n  public enum Jointure { CLIENTS_LUS, COMMANDES_LUES, CLIENTS_JOINTS, CLIENTS_SANS_COMMANDE, COMMANDES_ORPHELINES }\n\n  public static class ClientsJoinMapper extends Mapper<LongWritable, Text, Text, Text> {\n    private final Text id = new Text();\n    private final Text etiquette = new Text();\n\n    @Override\n    protected void map(LongWritable pos, Text valeur, Context ctx)\n        throws IOException, InterruptedException {\n      String[] f = valeur.toString().split(\";\", -1);\n      if (f.length != 7) {\n        return;\n      }\n      id.set(f[0]);\n      etiquette.set(\"C|\" + f[2]);\n      ctx.write(id, etiquette);\n      ctx.getCounter(Jointure.CLIENTS_LUS).increment(1);\n    }\n  }\n\n  public static class CommandesJoinMapper extends Mapper<LongWritable, Text, Text, Text> {\n    private final Text id = new Text();\n    private final Text etiquette = new Text();\n\n    @Override\n    protected void map(LongWritable pos, Text valeur, Context ctx)\n        throws IOException, InterruptedException {\n      String[] f = valeur.toString().split(\";\", -1);\n      if (f.length != 4 || f[0].equals(\"id_commande\")) {\n        return;\n      }\n      id.set(f[1]);\n      etiquette.set(\"V|\" + f[3]);\n      ctx.write(id, etiquette);\n      ctx.getCounter(Jointure.COMMANDES_LUES).increment(1);\n    }\n  }\n\n  public static class JointureReducer extends Reducer<Text, Text, NullWritable, Text> {\n    private final Text sortie = new Text();\n\n    @Override\n    protected void reduce(Text id, Iterable<Text> valeurs, Context ctx)\n        throws IOException, InterruptedException {\n      String ville = null;\n      long nb = 0;\n      double total = 0;\n      for (Text v : valeurs) {                        // l'ordre des valeurs n'est PAS garanti\n        String s = v.toString();\n        if (s.startsWith(\"C|\")) {\n          if (ville == null) {\n            ville = s.substring(2);                   // un client peut figurer dans plusieurs canaux\n          }\n        } else {\n          nb++;\n          total += Double.parseDouble(s.substring(2));\n        }\n      }\n      if (ville == null) {\n        ctx.getCounter(Jointure.COMMANDES_ORPHELINES).increment(nb);\n        return;\n      }\n      if (nb == 0) {\n        ctx.getCounter(Jointure.CLIENTS_SANS_COMMANDE).increment(1);\n        return;\n      }\n      ctx.getCounter(Jointure.CLIENTS_JOINTS).increment(1);\n      sortie.set(String.format(Locale.ROOT, \"%s;%s;%d;%.2f\", id, ville, nb, total));\n      ctx.write(NullWritable.get(), sortie);\n    }\n  }\n\n  @Override\n  public int run(String[] args) throws Exception {\n    if (args.length != 3) {\n      System.err.println(\"Usage : JointureClientsCommandes <clients> <commandes> <sortie>\");\n      return 2;\n    }\n    Job job = Job.getInstance(getConf(), \"jointure-clients-commandes\");\n    job.setJarByClass(JointureClientsCommandes.class);\n    MultipleInputs.addInputPath(job, new Path(args[0]), TextInputFormat.class, ClientsJoinMapper.class);\n    MultipleInputs.addInputPath(job, new Path(args[1]), TextInputFormat.class, CommandesJoinMapper.class);\n    job.setReducerClass(JointureReducer.class);\n    job.setMapOutputKeyClass(Text.class);\n    job.setMapOutputValueClass(Text.class);\n    job.setOutputKeyClass(NullWritable.class);\n    job.setOutputValueClass(Text.class);\n    FileOutputFormat.setOutputPath(job, new Path(args[2]));\n    boolean ok = job.waitForCompletion(true);\n    Resultats.afficher(job);\n    Counters c = job.getCounters();\n    if (c != null) {\n      System.out.printf(\"JOINTURE clients_lus=%d commandes_lues=%d joints=%d sans_commande=%d orphelines=%d%n\",\n          c.findCounter(Jointure.CLIENTS_LUS).getValue(),\n          c.findCounter(Jointure.COMMANDES_LUES).getValue(),\n          c.findCounter(Jointure.CLIENTS_JOINTS).getValue(),\n          c.findCounter(Jointure.CLIENTS_SANS_COMMANDE).getValue(),\n          c.findCounter(Jointure.COMMANDES_ORPHELINES).getValue());\n    }\n    return ok ? 0 : 1;\n  }\n\n  public static void main(String[] args) throws Exception {\n    System.exit(ToolRunner.run(new JointureClientsCommandes(), args));\n  }\n}\nEOF\necho \"écrit : /tmp/hdd/tp7/src/fr/orsys/hdd/tp7/JointureClientsCommandes.java\"",
+      "user": "anonymous",
+      "dateUpdated": "2026-11-23 09:00:00.000",
+      "progress": 0,
+      "config": {
+        "tableHide": false,
+        "editorSetting": {
+          "language": "sh",
+          "editOnDblClick": false,
+          "completionKey": "TAB",
+          "completionSupport": true
+        },
+        "colWidth": 12.0,
+        "editorMode": "ace/mode/sh",
+        "fontSize": 9.0,
+        "editorHide": false,
+        "title": true,
+        "results": {},
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1795824000007_348656921",
+      "id": "20261123-090007_348656921",
+      "dateCreated": "2026-11-23 09:00:00.000",
+      "status": "READY"
+    },
+    {
+      "title": "1.5 VilleMontantWritable.java (étape 3)",
+      "text": "%sh\nmkdir -p /tmp/hdd/tp7/src/fr/orsys/hdd/tp7\ncat > /tmp/hdd/tp7/src/fr/orsys/hdd/tp7/VilleMontantWritable.java <<'EOF'\npackage fr.orsys.hdd.tp7;\n\nimport java.io.DataInput;\nimport java.io.DataOutput;\nimport java.io.IOException;\n\nimport org.apache.hadoop.io.WritableComparable;\n\n/**\n * Clé composite du tri secondaire : (ville, montant).\n * Ordre naturel : ville croissante, PUIS montant DÉcroissant.\n * Le partitionneur et le comparateur de regroupement ne regardent que la ville.\n */\npublic class VilleMontantWritable implements WritableComparable<VilleMontantWritable> {\n\n  private String ville = \"\";\n  private double montant;\n\n  public VilleMontantWritable() { }\n\n  public void set(String v, double m) {\n    ville = v;\n    montant = m;\n  }\n\n  public String getVille() {\n    return ville;\n  }\n\n  public double getMontant() {\n    return montant;\n  }\n\n  @Override\n  public void write(DataOutput out) throws IOException {\n    out.writeUTF(ville);\n    out.writeDouble(montant);\n  }\n\n  @Override\n  public void readFields(DataInput in) throws IOException {\n    ville = in.readUTF();\n    montant = in.readDouble();\n  }\n\n  @Override\n  public int compareTo(VilleMontantWritable o) {\n    int c = ville.compareTo(o.ville);\n    if (c != 0) {\n      return c;\n    }\n    return Double.compare(o.montant, montant);          // décroissant\n  }\n\n  @Override\n  public int hashCode() {\n    return ville.hashCode();\n  }\n\n  @Override\n  public boolean equals(Object o) {\n    return o instanceof VilleMontantWritable && compareTo((VilleMontantWritable) o) == 0;\n  }\n\n  @Override\n  public String toString() {\n    return ville + \";\" + montant;\n  }\n}\nEOF\necho \"écrit : /tmp/hdd/tp7/src/fr/orsys/hdd/tp7/VilleMontantWritable.java\"",
+      "user": "anonymous",
+      "dateUpdated": "2026-11-23 09:00:00.000",
+      "progress": 0,
+      "config": {
+        "tableHide": false,
+        "editorSetting": {
+          "language": "sh",
+          "editOnDblClick": false,
+          "completionKey": "TAB",
+          "completionSupport": true
+        },
+        "colWidth": 12.0,
+        "editorMode": "ace/mode/sh",
+        "fontSize": 9.0,
+        "editorHide": false,
+        "title": true,
+        "results": {},
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1795824000008_978211493",
+      "id": "20261123-090008_978211493",
+      "dateCreated": "2026-11-23 09:00:00.000",
+      "status": "READY"
+    },
+    {
+      "title": "1.6 TopClientsParVille.java (étape 3)",
+      "text": "%sh\nmkdir -p /tmp/hdd/tp7/src/fr/orsys/hdd/tp7\ncat > /tmp/hdd/tp7/src/fr/orsys/hdd/tp7/TopClientsParVille.java <<'EOF'\npackage fr.orsys.hdd.tp7;\n\nimport java.io.IOException;\nimport java.util.Locale;\n\nimport org.apache.hadoop.conf.Configured;\nimport org.apache.hadoop.fs.Path;\nimport org.apache.hadoop.io.LongWritable;\nimport org.apache.hadoop.io.NullWritable;\nimport org.apache.hadoop.io.Text;\nimport org.apache.hadoop.io.WritableComparable;\nimport org.apache.hadoop.io.WritableComparator;\nimport org.apache.hadoop.mapreduce.Job;\nimport org.apache.hadoop.mapreduce.Mapper;\nimport org.apache.hadoop.mapreduce.Partitioner;\nimport org.apache.hadoop.mapreduce.Reducer;\nimport org.apache.hadoop.mapreduce.lib.input.FileInputFormat;\nimport org.apache.hadoop.mapreduce.lib.output.FileOutputFormat;\nimport org.apache.hadoop.util.Tool;\nimport org.apache.hadoop.util.ToolRunner;\n\n/**\n * Tri secondaire : les N plus gros clients (montant des commandes) de chaque ville.\n *\n *   yarn jar tp7.jar fr.orsys.hdd.tp7.TopClientsParVille [-D hdd.top=3] <jointure> <sortie>\n *\n * Entrée : sortie de JointureClientsCommandes (id;ville;nb_commandes;montant_total).\n * Les trois réglages du tri secondaire :\n *   1. partitionneur       : sur la ville seule  -> toute une ville va au même reducer ;\n *   2. comparateur de tri  : (ville, montant décroissant) = ordre naturel de la clé ;\n *   3. comparateur de regroupement : sur la ville seule -> UN appel de reduce() par ville,\n *      qui reçoit les montants déjà triés : il suffit de garder les N premiers.\n * Sortie : ville;rang;id;montant_total\n */\npublic class TopClientsParVille extends Configured implements Tool {\n\n  public static class TopMapper extends Mapper<LongWritable, Text, VilleMontantWritable, Text> {\n    private final VilleMontantWritable cle = new VilleMontantWritable();\n    private final Text client = new Text();\n\n    @Override\n    protected void map(LongWritable pos, Text valeur, Context ctx)\n        throws IOException, InterruptedException {\n      String[] f = valeur.toString().split(\";\");\n      if (f.length != 4) {\n        return;\n      }\n      cle.set(f[1], Double.parseDouble(f[3]));\n      client.set(f[0]);\n      ctx.write(cle, client);\n    }\n  }\n\n  /** 1. Partitionneur : la ville seule décide du reducer. */\n  public static class VillePartitioner extends Partitioner<VilleMontantWritable, Text> {\n    @Override\n    public int getPartition(VilleMontantWritable cle, Text valeur, int nbReducers) {\n      return (cle.getVille().hashCode() & Integer.MAX_VALUE) % nbReducers;\n    }\n  }\n\n  /** 3. Regroupement : deux clés de la même ville appartiennent au même groupe. */\n  public static class VilleGroupingComparator extends WritableComparator {\n    public VilleGroupingComparator() {\n      super(VilleMontantWritable.class, true);\n    }\n\n    @Override\n    @SuppressWarnings(\"rawtypes\")\n    public int compare(WritableComparable a, WritableComparable b) {\n      return ((VilleMontantWritable) a).getVille().compareTo(((VilleMontantWritable) b).getVille());\n    }\n  }\n\n  public static class TopReducer extends Reducer<VilleMontantWritable, Text, NullWritable, Text> {\n    private final Text sortie = new Text();\n    private int top;\n\n    @Override\n    protected void setup(Context ctx) {\n      top = ctx.getConfiguration().getInt(\"hdd.top\", 3);\n    }\n\n    @Override\n    protected void reduce(VilleMontantWritable cle, Iterable<Text> clients, Context ctx)\n        throws IOException, InterruptedException {\n      int rang = 0;\n      for (Text client : clients) {\n        rang++;\n        // la clé est mise à jour à chaque valeur : cle.getMontant() est celui de ce client\n        sortie.set(String.format(Locale.ROOT, \"%s;%d;%s;%.2f\", cle.getVille(), rang, client, cle.getMontant()));\n        ctx.write(NullWritable.get(), sortie);\n        if (rang == top) {\n          break;\n        }\n      }\n    }\n  }\n\n  @Override\n  public int run(String[] args) throws Exception {\n    if (args.length != 2) {\n      System.err.println(\"Usage : TopClientsParVille [-D hdd.top=3] <jointure> <sortie>\");\n      return 2;\n    }\n    Job job = Job.getInstance(getConf(), \"top-clients-par-ville\");\n    job.setJarByClass(TopClientsParVille.class);\n    job.setMapperClass(TopMapper.class);\n    job.setPartitionerClass(VillePartitioner.class);             // 1\n    // 2 : tri = ordre naturel de VilleMontantWritable (compareTo)\n    job.setGroupingComparatorClass(VilleGroupingComparator.class); // 3\n    job.setReducerClass(TopReducer.class);\n    job.setMapOutputKeyClass(VilleMontantWritable.class);\n    job.setMapOutputValueClass(Text.class);\n    job.setOutputKeyClass(NullWritable.class);\n    job.setOutputValueClass(Text.class);\n    FileInputFormat.addInputPath(job, new Path(args[0]));\n    FileOutputFormat.setOutputPath(job, new Path(args[1]));\n    boolean ok = job.waitForCompletion(true);\n    Resultats.afficher(job);\n    return ok ? 0 : 1;\n  }\n\n  public static void main(String[] args) throws Exception {\n    System.exit(ToolRunner.run(new TopClientsParVille(), args));\n  }\n}\nEOF\necho \"écrit : /tmp/hdd/tp7/src/fr/orsys/hdd/tp7/TopClientsParVille.java\"",
+      "user": "anonymous",
+      "dateUpdated": "2026-11-23 09:00:00.000",
+      "progress": 0,
+      "config": {
+        "tableHide": false,
+        "editorSetting": {
+          "language": "sh",
+          "editOnDblClick": false,
+          "completionKey": "TAB",
+          "completionSupport": true
+        },
+        "colWidth": 12.0,
+        "editorMode": "ace/mode/sh",
+        "fontSize": 9.0,
+        "editorHide": false,
+        "title": true,
+        "results": {},
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1795824000009_22104788",
+      "id": "20261123-090009_022104788",
+      "dateCreated": "2026-11-23 09:00:00.000",
+      "status": "READY"
+    },
+    {
+      "title": "1.7 Compiler",
+      "text": "%sh\ncd /tmp/hdd/tp7\nrm -rf classes && mkdir -p classes\n/opt/jdk17/bin/javac --release 17 -encoding UTF-8 -cp \"$(hadoop classpath)\" -d classes $(find src -name '*.java') \\\n  && /opt/jdk17/bin/jar cf tp7.jar -C classes . && echo \"OK : $(ls -l tp7.jar)\" && /opt/jdk17/bin/jar tf tp7.jar | grep -c class",
+      "user": "anonymous",
+      "dateUpdated": "2026-11-23 09:00:00.000",
+      "progress": 0,
+      "config": {
+        "tableHide": false,
+        "editorSetting": {
+          "language": "sh",
+          "editOnDblClick": false,
+          "completionKey": "TAB",
+          "completionSupport": true
+        },
+        "colWidth": 12.0,
+        "editorMode": "ace/mode/sh",
+        "fontSize": 9.0,
+        "editorHide": false,
+        "title": true,
+        "results": {},
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1795824000010_396942710",
+      "id": "20261123-090010_396942710",
+      "dateCreated": "2026-11-23 09:00:00.000",
+      "status": "READY"
+    },
+    {
+      "title": "1.8 Panier moyen : combiner juste, sans combiner, combiner faux",
+      "text": "%sh\nfor mode in juste aucun faux; do\n  hdfs dfs -rm -r -f -skipTrash /data/tp7/panier_$mode\n  yarn jar /tmp/hdd/tp7/tp7.jar fr.orsys.hdd.tp7.PanierMoyen -D hdd.combiner=$mode \\\n       -D mapreduce.input.fileinputformat.split.maxsize=262144 \\\n       /data/tp7/commandes /data/tp7/panier_$mode > /tmp/hdd/tp7/panier_$mode.log 2>&1\n  echo \"combiner $mode : $(grep -E 'HDD_ETAT|HDD_COMPTEURS' /tmp/hdd/tp7/panier_$mode.log | tr '\\n' ' ')\"\ndone\necho \"--- mois ; panier moyen ; nb commandes   (juste | aucun | faux)\"\npaste -d'|' <(hdfs dfs -cat /data/tp7/panier_juste/part-r-*) <(hdfs dfs -cat /data/tp7/panier_aucun/part-r-* | cut -d';' -f2-) \\\n            <(hdfs dfs -cat /data/tp7/panier_faux/part-r-* | cut -d';' -f2-) | head -11",
+      "user": "anonymous",
+      "dateUpdated": "2026-11-23 09:00:00.000",
+      "progress": 0,
+      "config": {
+        "tableHide": false,
+        "editorSetting": {
+          "language": "sh",
+          "editOnDblClick": false,
+          "completionKey": "TAB",
+          "completionSupport": true
+        },
+        "colWidth": 12.0,
+        "editorMode": "ace/mode/sh",
+        "fontSize": 9.0,
+        "editorHide": false,
+        "title": true,
+        "results": {},
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1795824000011_55881242",
+      "id": "20261123-090011_055881242",
+      "dateCreated": "2026-11-23 09:00:00.000",
+      "status": "READY"
+    },
+    {
+      "title": "Étape 2",
+      "text": "%md\n**À observer** : avec le combiner juste, le résultat est identique à celui sans combiner, mais *Reduce input records* passe de 60 000 à quelques dizaines. Avec le combiner « moyenne », le nombre de commandes devient le nombre de morceaux traités (une dizaine) et le panier moyen est légèrement faux : c'est une moyenne de moyennes.\n\n### Étape 2 — Jointure côté reduce avec `MultipleInputs`\n\nChaque source a son mapper, qui **étiquette** ses enregistrements (`C|ville`, `V|montant`) et émet l'identifiant client en clé : le shuffle réunit les deux côtés d'un même client dans un seul appel à `reduce()`. Les compteurs disent ce que la jointure interne écarte : commandes sans client connu (orphelines), clients sans commande.",
+      "user": "anonymous",
+      "dateUpdated": "2026-11-23 09:00:00.000",
+      "progress": 0,
+      "config": {
+        "tableHide": false,
+        "editorSetting": {
+          "language": "markdown",
+          "editOnDblClick": true,
+          "completionKey": "TAB",
+          "completionSupport": false
+        },
+        "colWidth": 12.0,
+        "editorMode": "ace/mode/markdown",
+        "fontSize": 9.0,
+        "editorHide": true,
+        "title": true,
+        "results": {},
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1795824000012_594901742",
+      "id": "20261123-090012_594901742",
+      "dateCreated": "2026-11-23 09:00:00.000",
+      "status": "FINISHED",
+      "results": {
+        "code": "SUCCESS",
+        "msg": [
+          {
+            "type": "HTML",
+            "data": "<div class=\"markdown-body\">\n<p><strong>À observer</strong> : avec le combiner juste, le résultat est identique à celui sans combiner, mais <em>Reduce input records</em> passe de 60 000 à quelques dizaines. Avec le combiner « moyenne », le nombre de commandes devient le nombre de morceaux traités (une dizaine) et le panier moyen est légèrement faux : c'est une moyenne de moyennes.</p>\n<h3>Étape 2 — Jointure côté reduce avec <code>MultipleInputs</code></h3>\n<p>Chaque source a son mapper, qui <strong>étiquette</strong> ses enregistrements (<code>C|ville</code>, <code>V|montant</code>) et émet l'identifiant client en clé : le shuffle réunit les deux côtés d'un même client dans un seul appel à <code>reduce()</code>. Les compteurs disent ce que la jointure interne écarte : commandes sans client connu (orphelines), clients sans commande.</p>\n</div>"
+          }
+        ]
+      },
+      "dateStarted": "2026-11-23 09:00:00.000",
+      "dateFinished": "2026-11-23 09:00:00.000"
+    },
+    {
+      "title": "2.1 Exécuter la jointure",
+      "text": "%sh\nhdfs dfs -rm -r -f -skipTrash /data/tp7/jointure\nyarn jar /tmp/hdd/tp7/tp7.jar fr.orsys.hdd.tp7.JointureClientsCommandes \\\n     '/data/clean/clients/part-*' /data/tp7/commandes /data/tp7/jointure 2>&1 | tee /tmp/hdd/tp7/jointure.log | grep -E 'HDD_ETAT|JOINTURE|ERROR|Exception'\nhdfs dfs -cat /data/tp7/jointure/part-r-* 2>&1 | head -5",
+      "user": "anonymous",
+      "dateUpdated": "2026-11-23 09:00:00.000",
+      "progress": 0,
+      "config": {
+        "tableHide": false,
+        "editorSetting": {
+          "language": "sh",
+          "editOnDblClick": false,
+          "completionKey": "TAB",
+          "completionSupport": true
+        },
+        "colWidth": 12.0,
+        "editorMode": "ace/mode/sh",
+        "fontSize": 9.0,
+        "editorHide": false,
+        "title": true,
+        "results": {},
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1795824000013_153022284",
+      "id": "20261123-090013_153022284",
+      "dateCreated": "2026-11-23 09:00:00.000",
+      "status": "READY"
+    },
+    {
+      "title": "Étape 3",
+      "text": "%md\n### Étape 3 — Tri secondaire : les 3 plus gros clients de chaque ville\n\nLe framework trie les **clés**, jamais les valeurs. Pour recevoir les montants d'une ville déjà triés, on les met dans la clé (`VilleMontantWritable`) et on règle trois choses :\n\n1. le **partitionneur** ne regarde que la ville : toute une ville va au même reducer ;\n2. le **tri** suit l'ordre naturel de la clé composite : ville croissante, montant décroissant ;\n3. le **comparateur de regroupement** ne regarde que la ville : un seul appel à `reduce()` par ville, qui garde les N premiers.",
+      "user": "anonymous",
+      "dateUpdated": "2026-11-23 09:00:00.000",
+      "progress": 0,
+      "config": {
+        "tableHide": false,
+        "editorSetting": {
+          "language": "markdown",
+          "editOnDblClick": true,
+          "completionKey": "TAB",
+          "completionSupport": false
+        },
+        "colWidth": 12.0,
+        "editorMode": "ace/mode/markdown",
+        "fontSize": 9.0,
+        "editorHide": true,
+        "title": true,
+        "results": {},
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1795824000014_447492344",
+      "id": "20261123-090014_447492344",
+      "dateCreated": "2026-11-23 09:00:00.000",
+      "status": "FINISHED",
+      "results": {
+        "code": "SUCCESS",
+        "msg": [
+          {
+            "type": "HTML",
+            "data": "<div class=\"markdown-body\">\n<h3>Étape 3 — Tri secondaire : les 3 plus gros clients de chaque ville</h3>\n<p>Le framework trie les <strong>clés</strong>, jamais les valeurs. Pour recevoir les montants d'une ville déjà triés, on les met dans la clé (<code>VilleMontantWritable</code>) et on règle trois choses :</p>\n<ol>\n<li>le <strong>partitionneur</strong> ne regarde que la ville : toute une ville va au même reducer ;</li>\n<li>le <strong>tri</strong> suit l'ordre naturel de la clé composite : ville croissante, montant décroissant ;</li>\n<li>le <strong>comparateur de regroupement</strong> ne regarde que la ville : un seul appel à <code>reduce()</code> par ville, qui garde les N premiers.</li>\n</ol>\n</div>"
+          }
+        ]
+      },
+      "dateStarted": "2026-11-23 09:00:00.000",
+      "dateFinished": "2026-11-23 09:00:00.000"
+    },
+    {
+      "title": "3.1 Top 3 par ville (2 reducers)",
+      "text": "%sh\nhdfs dfs -rm -r -f -skipTrash /data/tp7/top\nyarn jar /tmp/hdd/tp7/tp7.jar fr.orsys.hdd.tp7.TopClientsParVille -D hdd.top=3 -D mapreduce.job.reduces=2 \\\n     /data/tp7/jointure /data/tp7/top 2>&1 | tee /tmp/hdd/tp7/top.log | grep -E 'HDD_|ERROR|Exception'\nhdfs dfs -ls /data/tp7/top\necho \"--- chaque fichier part-r-* contient des villes entières, triées\"\nhdfs dfs -cat /data/tp7/top/part-r-00000 2>&1 | head -9",
+      "user": "anonymous",
+      "dateUpdated": "2026-11-23 09:00:00.000",
+      "progress": 0,
+      "config": {
+        "tableHide": false,
+        "editorSetting": {
+          "language": "sh",
+          "editOnDblClick": false,
+          "completionKey": "TAB",
+          "completionSupport": true
+        },
+        "colWidth": 12.0,
+        "editorMode": "ace/mode/sh",
+        "fontSize": 9.0,
+        "editorHide": false,
+        "title": true,
+        "results": {},
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1795824000015_72501697",
+      "id": "20261123-090015_072501697",
+      "dateCreated": "2026-11-23 09:00:00.000",
+      "status": "READY"
+    },
+    {
+      "title": "Questions",
+      "text": "%md\n**Questions**\n\n1. Pourquoi `PanierMoyen` doit-il déclarer `setMapOutputValueClass` en plus de `setOutputValueClass` ?\n2. Dans la jointure, pourquoi le reducer ne peut-il pas supposer que la valeur `C|…` arrive en premier ? Comment le garantir (tri secondaire) ?\n3. Quand préférer une jointure **côté map** (cache distribué) ? Quel est l'équivalent dans Hive et Spark ?\n4. Que se passerait-il au tri secondaire avec le partitionneur par défaut (hachage de la clé entière) ?",
+      "user": "anonymous",
+      "dateUpdated": "2026-11-23 09:00:00.000",
+      "progress": 0,
+      "config": {
+        "tableHide": false,
+        "editorSetting": {
+          "language": "markdown",
+          "editOnDblClick": true,
+          "completionKey": "TAB",
+          "completionSupport": false
+        },
+        "colWidth": 12.0,
+        "editorMode": "ace/mode/markdown",
+        "fontSize": 9.0,
+        "editorHide": true,
+        "title": true,
+        "results": {},
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1795824000016_907216413",
+      "id": "20261123-090016_907216413",
+      "dateCreated": "2026-11-23 09:00:00.000",
+      "status": "FINISHED",
+      "results": {
+        "code": "SUCCESS",
+        "msg": [
+          {
+            "type": "HTML",
+            "data": "<div class=\"markdown-body\">\n<p><strong>Questions</strong></p>\n<ol>\n<li>Pourquoi <code>PanierMoyen</code> doit-il déclarer <code>setMapOutputValueClass</code> en plus de <code>setOutputValueClass</code> ?</li>\n<li>Dans la jointure, pourquoi le reducer ne peut-il pas supposer que la valeur <code>C|…</code> arrive en premier ? Comment le garantir (tri secondaire) ?</li>\n<li>Quand préférer une jointure <strong>côté map</strong> (cache distribué) ? Quel est l'équivalent dans Hive et Spark ?</li>\n<li>Que se passerait-il au tri secondaire avec le partitionneur par défaut (hachage de la clé entière) ?</li>\n</ol>\n</div>"
+          }
+        ]
+      },
+      "dateStarted": "2026-11-23 09:00:00.000",
+      "dateFinished": "2026-11-23 09:00:00.000"
+    },
+    {
+      "title": "Réponses",
+      "text": "%md\n**Réponses**\n\n1. Le type intermédiaire (`SommeNombreWritable`) diffère du type de sortie (`Text`) : sans la déclaration, Hadoop suppose qu'ils sont identiques et échoue au shuffle (*Type mismatch in value from map*).\n2. L'ordre des valeurs d'une clé n'est pas garanti. Pour l'imposer : clé composite (id, étiquette) avec C < V, partitionneur et regroupement sur l'id — le reducer peut alors « streamer » les commandes sans les garder en mémoire.\n3. Quand une table tient en mémoire (clients, référentiels) : elle est envoyée à chaque map (`job.addCacheFile`) et chargée dans `setup()`, sans shuffle. Hive : *map join* ; Spark : *broadcast join*.\n4. Les clés d'une même ville (montants différents) partiraient vers des reducers différents : chaque reducer produirait son propre « top 3 » partiel, faux.",
+      "user": "anonymous",
+      "dateUpdated": "2026-11-23 09:00:00.000",
+      "progress": 0,
+      "config": {
+        "tableHide": false,
+        "editorSetting": {
+          "language": "markdown",
+          "editOnDblClick": true,
+          "completionKey": "TAB",
+          "completionSupport": false
+        },
+        "colWidth": 12.0,
+        "editorMode": "ace/mode/markdown",
+        "fontSize": 9.0,
+        "editorHide": true,
+        "title": true,
+        "results": {},
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1795824000017_325424842",
+      "id": "20261123-090017_325424842",
+      "dateCreated": "2026-11-23 09:00:00.000",
+      "status": "FINISHED",
+      "results": {
+        "code": "SUCCESS",
+        "msg": [
+          {
+            "type": "HTML",
+            "data": "<div class=\"markdown-body\">\n<p><strong>Réponses</strong></p>\n<ol>\n<li>Le type intermédiaire (<code>SommeNombreWritable</code>) diffère du type de sortie (<code>Text</code>) : sans la déclaration, Hadoop suppose qu'ils sont identiques et échoue au shuffle (<em>Type mismatch in value from map</em>).</li>\n<li>L'ordre des valeurs d'une clé n'est pas garanti. Pour l'imposer : clé composite (id, étiquette) avec C &lt; V, partitionneur et regroupement sur l'id — le reducer peut alors « streamer » les commandes sans les garder en mémoire.</li>\n<li>Quand une table tient en mémoire (clients, référentiels) : elle est envoyée à chaque map (<code>job.addCacheFile</code>) et chargée dans <code>setup()</code>, sans shuffle. Hive : <em>map join</em> ; Spark : <em>broadcast join</em>.</li>\n<li>Les clés d'une même ville (montants différents) partiraient vers des reducers différents : chaque reducer produirait son propre « top 3 » partiel, faux.</li>\n</ol>\n</div>"
+          }
+        ]
+      },
+      "dateStarted": "2026-11-23 09:00:00.000",
+      "dateFinished": "2026-11-23 09:00:00.000"
+    },
+    {
+      "title": "Contrôle",
+      "text": "%md\n### Contrôle des critères de réussite",
+      "user": "anonymous",
+      "dateUpdated": "2026-11-23 09:00:00.000",
+      "progress": 0,
+      "config": {
+        "tableHide": false,
+        "editorSetting": {
+          "language": "markdown",
+          "editOnDblClick": true,
+          "completionKey": "TAB",
+          "completionSupport": false
+        },
+        "colWidth": 12.0,
+        "editorMode": "ace/mode/markdown",
+        "fontSize": 9.0,
+        "editorHide": true,
+        "title": true,
+        "results": {},
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1795824000018_785163078",
+      "id": "20261123-090018_785163078",
+      "dateCreated": "2026-11-23 09:00:00.000",
+      "status": "FINISHED",
+      "results": {
+        "code": "SUCCESS",
+        "msg": [
+          {
+            "type": "HTML",
+            "data": "<div class=\"markdown-body\">\n<h3>Contrôle des critères de réussite</h3>\n</div>"
+          }
+        ]
+      },
+      "dateStarted": "2026-11-23 09:00:00.000",
+      "dateFinished": "2026-11-23 09:00:00.000"
+    },
+    {
+      "title": "Contrôle automatique",
+      "text": "%sh\nok () { printf \"  [ OK ] %s\\n\" \"$1\"; }; ko () { printf \"  [ KO ] %s\\n\" \"$1\"; }\nA=/opt/data/hdd/attendus_optionnels.json\nj=$(hdfs dfs -cat /data/tp7/panier_juste/part-r-* 2>/dev/null | sort); a=$(hdfs dfs -cat /data/tp7/panier_aucun/part-r-* 2>/dev/null | sort)\n[ -n \"$j\" ] && [ \"$j\" = \"$a\" ] && ok \"panier moyen identique avec et sans combiner\" || ko \"combiner juste (étape 1)\"\nattendu=$(python3 -c \"import json; d=json.load(open('$A'))['tp7']['commandes']['panier_moyen_par_mois']['2026-01']; print('%.2f;%d' % (d['panier_moyen'], d['nb_commandes']))\")\necho \"$j\" | grep -q \"^2026-01;$attendu$\" && ok \"janvier 2026 : $attendu (panier moyen ; commandes)\" || ko \"panier moyen de janvier ($attendu attendu)\"\nf=$(hdfs dfs -cat /data/tp7/panier_faux/part-r-* 2>/dev/null | sort)\n[ -n \"$f\" ] && [ \"$f\" != \"$j\" ] && ok \"le combiner « moyenne » donne un résultat différent (faux)\" || ko \"combiner faux (étape 1)\"\nlit() { python3 -c \"import json; print(json.load(open('$A'))['tp7']['jointure']['$1'])\"; }\ngrep -q \"joints=$(lit clients_joints) sans_commande=$(lit clients_sans_commande) orphelines=$(lit commandes_orphelines)\" /tmp/hdd/tp7/jointure.log 2>/dev/null \\\n  && ok \"jointure : $(lit clients_joints) clients joints, $(lit commandes_orphelines) commandes orphelines\" || ko \"jointure (étape 2) : $(grep JOINTURE /tmp/hdd/tp7/jointure.log 2>/dev/null)\"\n[ \"$(hdfs dfs -ls /data/tp7/top 2>/dev/null | grep -c part-r-)\" = 2 ] && ok \"tri secondaire sur 2 reducers\" || ko \"2 reducers (étape 3)\"\npython3 - <<'EOF'\nimport json, subprocess\natt = json.load(open(\"/opt/data/hdd/attendus_optionnels.json\"))[\"tp7\"][\"top3_par_ville\"]\nlignes = subprocess.run([\"hdfs\", \"dfs\", \"-cat\", \"/data/tp7/top/part-r-*\"], capture_output=True, text=True).stdout.splitlines()\ntop = {}\nfor l in lignes:\n    champs = l.split(\";\")\n    if len(champs) == 4:                 # ignore d'éventuels messages du client HDFS\n        top.setdefault(champs[0], []).append(float(champs[3]))\nok = len(top) == len(att) and all(top[v] == [x[\"montant_total\"] for x in att[v]] for v in att)\nprint(\"  [ OK ]\" if ok else \"  [ KO ]\", f\"top 3 de {len(top)} villes, montants décroissants conformes\" if ok else \"top 3 par ville (étape 3)\")\nEOF",
+      "user": "anonymous",
+      "dateUpdated": "2026-11-23 09:00:00.000",
+      "progress": 0,
+      "config": {
+        "tableHide": false,
+        "editorSetting": {
+          "language": "sh",
+          "editOnDblClick": false,
+          "completionKey": "TAB",
+          "completionSupport": true
+        },
+        "colWidth": 12.0,
+        "editorMode": "ace/mode/sh",
+        "fontSize": 9.0,
+        "editorHide": false,
+        "title": true,
+        "results": {},
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1795824000019_199571965",
+      "id": "20261123-090019_199571965",
+      "dateCreated": "2026-11-23 09:00:00.000",
+      "status": "READY"
+    }
+  ],
+  "name": "TP7 - Optionnel - Algorithmes MapReduce avances",
+  "id": "2HDD7CORX",
+  "defaultInterpreterGroup": "spark",
+  "version": "0.12.1",
+  "noteParams": {},
+  "noteForms": {},
+  "angularObjects": {},
+  "config": {
+    "isZeppelinNotebookCronEnable": false,
+    "looknfeel": "default",
+    "personalizedMode": "false"
+  },
+  "info": {},
+  "path": "/HDD/2 - Corriges/TP7 - Optionnel - Algorithmes MapReduce avances"
+}
