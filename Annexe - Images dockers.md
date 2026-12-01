@@ -25,3 +25,21 @@ cp -r '/mnt/f/Formation/Hadoop HDD - Dévt - 3 jours/05. Images docker/hdd-image
 # sur chaque poste :  
 gunzip -c hdd-images.tgz | docker load
 ```
+
+
+## Autre exemple pour Ubuntu dans WSL2 : 
+```bash
+cp -r '/mnt/e/Formation/Hadoop HDD - Dévt - 3 jours/05. Images docker/hdd-images.tgz' ~/HDD/
+```
+```bash
+gunzip -c hdd-images.tgz | docker load
+```
+
+## Ou encore si le zip est sur "E\Formation\Hadoop HDD - Dévt - 3 jours\05. Images docker\hdd-images.tgz" :
+
+```bash
+ls '/mnt/e/Formation/Hadoop HDD - Dévt - 3 jours/05. Images docker/hdd-images.tgz'
+```
+```bash
+gunzip -c '/mnt/e/Formation/Hadoop HDD - Dévt - 3 jours/05. Images docker/hdd-images.tgz' | docker load
+```
