@@ -71,6 +71,13 @@ cd HDD
 # Option n°1 : pour lancer tous les TP (recommandé)
 docker compose --profile full up -d --build
 ```
+
+
+```bash
+# Option n°1 : Alternative pour lancer tous les TP (recommandé) SI les images ont été préalablement importées localement :
+docker compose --profile full up -d 
+```
+
 ```bash
 # Option n°1 2 : pour lancer une version économe en ressources
 docker compose -f docker-compose-light.yml --profile full up -d --build
