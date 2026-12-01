@@ -27,7 +27,7 @@ gunzip -c hdd-images.tgz | docker load
 ```
 
 
-## Autre exemple pour Ubuntu dans WSL2 : 
+#### Autre exemple pour Ubuntu dans WSL2 : 
 ```bash
 cp -r '/mnt/e/Formation/Hadoop HDD - Dévt - 3 jours/05. Images docker/hdd-images.tgz' ~/HDD/
 ```
@@ -35,7 +35,7 @@ cp -r '/mnt/e/Formation/Hadoop HDD - Dévt - 3 jours/05. Images docker/hdd-image
 gunzip -c hdd-images.tgz | docker load
 ```
 
-## Ou encore si le zip est sur "E\Formation\Hadoop HDD - Dévt - 3 jours\05. Images docker\hdd-images.tgz" :
+#### Ou encore si le zip est sur "E\Formation\Hadoop HDD - Dévt - 3 jours\05. Images docker\hdd-images.tgz" :
 
 ```bash
 ls '/mnt/e/Formation/Hadoop HDD - Dévt - 3 jours/05. Images docker/hdd-images.tgz'
